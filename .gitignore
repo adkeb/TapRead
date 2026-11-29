@@ -1,0 +1,23 @@
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# Compiled offline media, SQLite catalog, model weights & raw PDFs
+data/
+models/
+textbooks/
+
+# Environment & OS
+.env
+.env.*
+.DS_Store
+Thumbs.db

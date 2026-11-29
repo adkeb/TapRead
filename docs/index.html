@@ -1,0 +1,3483 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Englishi — 英语教材智能点读与主题提纯系统</title>
+    <meta
+      name="description"
+      content="基于离线静态预编译与动态按需流式双轨架构的中小学英语教材智能点读系统：PP-DocLayoutV3 版面去噪、PP-OCRv6 词行双级框、XY-Cut++ 阅读排序、门控大模型纠错与 Kokoro-82M 双口音 Opus 语音精灵。"
+    />
+    <style>
+      :root {
+        --ink: #0f172a;
+        --ink-2: #334155;
+        --ink-3: #64748b;
+        --surface: #ffffff;
+        --surface-2: #f8fafc;
+        --surface-3: #f1f5f9;
+        --border: #e2e8f0;
+        --border-strong: #cbd5e1;
+        --blue: #2563eb;
+        --blue-dark: #1d4ed8;
+        --blue-soft: #eff6ff;
+        --sky: #0284c7;
+        --amber: #d97706;
+        --amber-fill: rgba(251, 191, 36, 0.45);
+        --red: #dc2626;
+        --red-soft: #fef2f2;
+        --emerald: #059669;
+        --emerald-soft: #ecfdf5;
+        --code-bg: #0f172a;
+        --code-ink: #e2e8f0;
+        --radius: 14px;
+        --radius-sm: 9px;
+        --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+        --shadow-md: 0 10px 30px rgba(15, 23, 42, 0.07);
+        --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.12);
+        --font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB',
+          'Microsoft YaHei', 'Segoe UI', Roboto, sans-serif;
+        --font-mono: 'SF Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
+          monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--font-sans);
+        color: var(--ink);
+        background: var(--surface-2);
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: var(--blue);
+        text-decoration: none;
+      }
+
+      a:hover {
+        text-decoration: underline;
+      }
+
+      code,
+      pre {
+        font-family: var(--font-mono);
+      }
+
+      code {
+        font-size: 0.875em;
+        background: var(--surface-3);
+        color: #1e3a8a;
+        padding: 2px 6px;
+        border-radius: 5px;
+      }
+
+      .container {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+
+      /* Sticky Navigation */
+      .site-nav {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border);
+      }
+
+      .nav-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 64px;
+        gap: 16px;
+      }
+
+      .nav-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        color: var(--ink);
+        font-size: 16px;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+      }
+
+      .nav-brand:hover {
+        text-decoration: none;
+      }
+
+      .brand-mark {
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+        background: linear-gradient(135deg, #0f172a 0%, #2563eb 100%);
+        color: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        font-weight: 800;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      .nav-links::-webkit-scrollbar {
+        display: none;
+      }
+
+      .nav-links a {
+        color: var(--ink-2);
+        font-size: 13.5px;
+        font-weight: 500;
+        padding: 7px 12px;
+        border-radius: 8px;
+        white-space: nowrap;
+        transition: background 0.15s, color 0.15s;
+      }
+
+      .nav-links a:hover,
+      .nav-links a.active {
+        background: var(--blue-soft);
+        color: var(--blue);
+        text-decoration: none;
+      }
+
+      .nav-cta {
+        background: var(--ink) !important;
+        color: #fff !important;
+        font-weight: 600 !important;
+      }
+
+      .nav-cta:hover {
+        background: var(--blue) !important;
+      }
+
+      /* Hero Section */
+      .hero {
+        position: relative;
+        overflow: hidden;
+        background: radial-gradient(circle at 12% 18%, rgba(37, 99, 235, 0.1), transparent 45%),
+          radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.09), transparent 42%),
+          linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+        border-bottom: 1px solid var(--border);
+        padding: 72px 0 56px;
+      }
+
+      .hero-grid {
+        display: grid;
+        grid-template-columns: 1.32fr 0.88fr;
+        gap: 36px;
+        align-items: center;
+      }
+
+      .hero-grid > *,
+      .grid-2 > *,
+      .grid-3 > *,
+      .sim-body > *,
+      .batch-banner > *,
+      .calc-controls > * {
+        min-width: 0;
+      }
+
+      .hero-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: var(--blue-soft);
+        border: 1px solid rgba(37, 99, 235, 0.2);
+        color: var(--blue-dark);
+        font-size: 12.5px;
+        font-weight: 600;
+        margin-bottom: 18px;
+      }
+
+      .badge-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--emerald);
+        box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.2);
+      }
+
+      .hero h1 {
+        margin: 0 0 18px;
+        font-size: clamp(26px, 3.1vw, 40px);
+        line-height: 1.2;
+        letter-spacing: -0.025em;
+        color: var(--ink);
+      }
+
+      .hero h1 .accent-text {
+        color: var(--blue);
+      }
+
+      .hero-desc {
+        margin: 0 0 28px;
+        font-size: 16.5px;
+        color: var(--ink-2);
+        max-width: 620px;
+      }
+
+      .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 32px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 11px 20px;
+        border-radius: 10px;
+        font-size: 14.5px;
+        font-weight: 600;
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: var(--ink);
+        cursor: pointer;
+        transition: all 0.16s ease;
+        text-decoration: none;
+      }
+
+      .btn:hover {
+        border-color: var(--blue);
+        color: var(--blue);
+        text-decoration: none;
+        transform: translateY(-1px);
+      }
+
+      .btn-primary {
+        background: var(--blue);
+        border-color: var(--blue);
+        color: #ffffff;
+        box-shadow: 0 8px 20px rgba(37, 99, 235, 0.24);
+      }
+
+      .btn-primary:hover {
+        background: var(--blue-dark);
+        border-color: var(--blue-dark);
+        color: #ffffff;
+      }
+
+      .btn-sm {
+        padding: 6px 12px;
+        font-size: 13px;
+        border-radius: 8px;
+      }
+
+      .btn-toggle.active {
+        background: var(--blue);
+        border-color: var(--blue);
+        color: #ffffff;
+      }
+
+      .btn-toggle.active-red {
+        background: var(--red);
+        border-color: var(--red);
+        color: #ffffff;
+      }
+
+      /* Hero Visual Card */
+      .hero-card {
+        background: var(--ink);
+        color: #e2e8f0;
+        border-radius: 18px;
+        padding: 22px;
+        box-shadow: var(--shadow-lg);
+        border: 1px solid #1e293b;
+      }
+
+      .hero-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 14px;
+        margin-bottom: 16px;
+        border-bottom: 1px solid #1e293b;
+        font-size: 12.5px;
+        color: #94a3b8;
+      }
+
+      .window-dots {
+        display: flex;
+        gap: 6px;
+      }
+
+      .window-dots span {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+      }
+
+      .hero-flow {
+        display: grid;
+        gap: 10px;
+      }
+
+      .flow-step {
+        display: grid;
+        grid-template-columns: 28px 1fr auto;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: rgba(30, 41, 59, 0.72);
+        border: 1px solid #334155;
+      }
+
+      .flow-num {
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        background: rgba(37, 99, 235, 0.25);
+        color: #93c5fd;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .flow-title {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: #f8fafc;
+      }
+
+      .flow-sub {
+        font-size: 11.5px;
+        color: #94a3b8;
+      }
+
+      .flow-tag {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        padding: 3px 8px;
+        border-radius: 6px;
+        background: rgba(16, 185, 129, 0.16);
+        color: #6ee7b7;
+        white-space: nowrap;
+      }
+
+      /* KPI Strip */
+      .kpi-strip {
+        margin-top: 40px;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 14px;
+      }
+
+      .kpi-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 18px 16px;
+        box-shadow: var(--shadow-sm);
+      }
+
+      .kpi-val {
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        line-height: 1.2;
+      }
+
+      .kpi-val.blue {
+        color: var(--blue);
+      }
+
+      .kpi-val.emerald {
+        color: var(--emerald);
+      }
+
+      .kpi-label {
+        margin-top: 4px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink-2);
+      }
+
+      .kpi-note {
+        margin-top: 2px;
+        font-size: 11.5px;
+        color: var(--ink-3);
+      }
+
+      /* Sections */
+      section.section {
+        padding: 72px 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      section.section.alt {
+        background: var(--surface);
+      }
+
+      .section-head {
+        max-width: 780px;
+        margin-bottom: 36px;
+      }
+
+      .section-eyebrow {
+        display: inline-block;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--blue);
+        margin-bottom: 8px;
+      }
+
+      .section-head h2 {
+        margin: 0 0 10px;
+        font-size: clamp(24px, 3vw, 32px);
+        line-height: 1.25;
+        letter-spacing: -0.02em;
+      }
+
+      .section-head p {
+        margin: 0;
+        color: var(--ink-2);
+        font-size: 15.5px;
+      }
+
+      /* Cards & Grids */
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 22px;
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 24px;
+        box-shadow: var(--shadow-sm);
+      }
+
+      .card h3 {
+        margin: 0 0 10px;
+        font-size: 18px;
+        line-height: 1.35;
+      }
+
+      .card p {
+        margin: 0 0 12px;
+        color: var(--ink-2);
+        font-size: 14.5px;
+      }
+
+      .card p:last-child {
+        margin-bottom: 0;
+      }
+
+      /* Track Cards */
+      .track-card {
+        position: relative;
+        overflow: hidden;
+      }
+
+      .track-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: var(--blue);
+      }
+
+      .track-card.dynamic::before {
+        background: var(--amber);
+      }
+
+      .track-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--blue-soft);
+        color: var(--blue-dark);
+        margin-bottom: 12px;
+      }
+
+      .track-card.dynamic .track-pill {
+        background: #fef3c7;
+        color: #92400e;
+      }
+
+      .step-list {
+        margin: 14px 0 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 9px;
+      }
+
+      .step-list li {
+        display: flex;
+        gap: 10px;
+        font-size: 13.8px;
+        color: var(--ink-2);
+        align-items: flex-start;
+      }
+
+      .step-dot {
+        flex-shrink: 0;
+        margin-top: 7px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--blue);
+      }
+
+      .track-card.dynamic .step-dot {
+        background: var(--amber);
+      }
+
+      /* Pipeline Diagram */
+      .pipeline-box {
+        margin-top: 24px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 24px;
+        overflow-x: auto;
+      }
+
+      .pipeline-nodes {
+        display: flex;
+        align-items: stretch;
+        gap: 10px;
+        min-width: 920px;
+      }
+
+      .p-node {
+        flex: 1;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 10px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .p-node-idx {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--blue);
+      }
+
+      .p-node-title {
+        font-size: 13.5px;
+        font-weight: 700;
+        margin: 4px 0;
+      }
+
+      .p-node-sub {
+        font-size: 11.5px;
+        color: var(--ink-3);
+        line-height: 1.45;
+      }
+
+      .p-arrow {
+        display: flex;
+        align-items: center;
+        color: var(--ink-3);
+        font-weight: 700;
+        font-size: 16px;
+        user-select: none;
+      }
+
+      .batch-banner {
+        margin-top: 20px;
+        background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);
+        color: #e2e8f0;
+        border-radius: var(--radius);
+        padding: 20px 24px;
+        display: grid;
+        grid-template-columns: 1.2fr 1.8fr;
+        gap: 20px;
+        align-items: center;
+      }
+
+      .batch-banner h4 {
+        margin: 0 0 6px;
+        color: #ffffff;
+        font-size: 16px;
+      }
+
+      .batch-banner p {
+        margin: 0;
+        color: #cbd5e1;
+        font-size: 13.5px;
+      }
+
+      .batch-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 10px;
+        border-radius: 7px;
+        font-size: 12px;
+        font-weight: 600;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #f1f5f9;
+      }
+
+      /* Interactive Point-and-Read Simulator */
+      .sim-shell {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: var(--shadow-md);
+      }
+
+      .sim-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 18px;
+        background: var(--ink);
+        color: #f8fafc;
+      }
+
+      .sim-toolbar-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .sim-btn {
+        border: 1px solid #334155;
+        background: #1e293b;
+        color: #e2e8f0;
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+
+      .sim-btn:hover {
+        border-color: #60a5fa;
+        color: #fff;
+      }
+
+      .sim-btn.active {
+        background: var(--blue);
+        border-color: var(--blue);
+        color: #fff;
+      }
+
+      .sim-btn.active-red {
+        background: var(--red);
+        border-color: var(--red);
+        color: #fff;
+      }
+
+      .sim-body {
+        display: grid;
+        grid-template-columns: 1.35fr 0.9fr;
+        min-height: 520px;
+      }
+
+      .sim-canvas-wrap {
+        position: relative;
+        background: #e2e8f0;
+        padding: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .sim-page-stage {
+        position: relative;
+        width: 100%;
+        max-width: 560px;
+        background: #ffffff;
+        border-radius: 10px;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+        overflow: visible;
+        user-select: none;
+      }
+
+      .sim-svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 10px;
+      }
+
+      .sim-utt-group {
+        cursor: pointer;
+      }
+
+      .sim-utt-rect {
+        fill: transparent;
+        stroke: transparent;
+        stroke-width: 3;
+        transition: fill 0.12s, stroke 0.12s;
+      }
+
+      .sim-utt-group.outlined .sim-utt-rect {
+        fill: rgba(59, 130, 246, 0.06);
+        stroke: rgba(59, 130, 246, 0.5);
+        stroke-dasharray: 10 6;
+      }
+
+      .sim-utt-group:hover .sim-utt-rect {
+        fill: rgba(14, 165, 233, 0.15);
+        stroke: rgba(2, 132, 199, 0.85);
+        stroke-dasharray: none;
+      }
+
+      .sim-utt-group.active .sim-utt-rect {
+        fill: rgba(37, 99, 235, 0.14);
+        stroke: #2563eb;
+        stroke-width: 4;
+        stroke-dasharray: none;
+      }
+
+      .sim-word-rect {
+        fill: transparent;
+        stroke: transparent;
+        transition: fill 0.08s;
+      }
+
+      .sim-word-rect:hover {
+        fill: rgba(245, 158, 11, 0.22);
+      }
+
+      .sim-word-rect.speaking {
+        fill: rgba(251, 191, 36, 0.52);
+        stroke: rgba(217, 119, 6, 0.92);
+        stroke-width: 3;
+      }
+
+      .sim-noise-rect {
+        fill: rgba(239, 68, 68, 0.13);
+        stroke: rgba(220, 38, 38, 0.85);
+        stroke-width: 3;
+        stroke-dasharray: 12 7;
+      }
+
+      .sim-noise-label {
+        fill: #b91c1c;
+        font-size: 20px;
+        font-weight: 700;
+        font-family: var(--font-mono);
+      }
+
+      .sim-word-popup {
+        position: absolute;
+        transform: translate(-50%, -115%);
+        background: #0f172a;
+        color: #f8fafc;
+        padding: 10px 12px;
+        border-radius: 10px;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.35);
+        z-index: 20;
+        min-width: 236px;
+      }
+
+      .sim-word-popup-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
+        font-size: 14px;
+      }
+
+      .sim-word-popup button.close-x {
+        border: none;
+        background: transparent;
+        color: #94a3b8;
+        font-size: 18px;
+        cursor: pointer;
+        line-height: 1;
+      }
+
+      .sim-word-popup-actions {
+        display: flex;
+        gap: 6px;
+      }
+
+      .sim-word-popup-actions button {
+        flex: 1;
+        border: 1px solid #334155;
+        background: #1e293b;
+        color: #e2e8f0;
+        border-radius: 6px;
+        padding: 5px 10px;
+        font-size: 12px;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+
+      .sim-word-popup-actions button:hover {
+        background: var(--blue);
+        border-color: var(--blue);
+      }
+
+      .sim-inspector {
+        border-left: 1px solid var(--border);
+        background: var(--surface);
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .sim-telemetry {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+
+      .tel-box {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 8px 10px;
+      }
+
+      .tel-box span {
+        display: block;
+        font-size: 11px;
+        color: var(--ink-3);
+      }
+
+      .tel-box b {
+        font-size: 14px;
+        color: var(--ink);
+      }
+
+      .sim-utt-list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .sim-utt-card {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        cursor: pointer;
+        transition: all 0.14s;
+        background: var(--surface);
+      }
+
+      .sim-utt-card:hover {
+        border-color: #93c5fd;
+        background: var(--blue-soft);
+      }
+
+      .sim-utt-card.active {
+        border-color: var(--blue);
+        background: var(--blue-soft);
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+      }
+
+      .sim-utt-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 5px;
+        font-size: 11.5px;
+      }
+
+      .pill-tag {
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 11px;
+      }
+
+      .pill-order {
+        background: var(--blue);
+        color: #fff;
+      }
+
+      .pill-spk {
+        background: #dbeafe;
+        color: #1e40af;
+      }
+
+      .pill-vocab {
+        background: #fef3c7;
+        color: #92400e;
+      }
+
+      .pill-voice {
+        background: var(--surface-3);
+        color: var(--ink-2);
+        font-family: var(--font-mono);
+      }
+
+      .pill-fix {
+        background: var(--emerald-soft);
+        color: var(--emerald);
+      }
+
+      .sim-utt-display {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      .sim-utt-tts {
+        margin-top: 4px;
+        font-size: 12px;
+        color: var(--emerald);
+        font-family: var(--font-mono);
+      }
+
+      .sim-status-bar {
+        padding: 10px 18px;
+        background: var(--surface-2);
+        border-top: 1px solid var(--border);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        color: var(--ink-2);
+      }
+
+      /* Innovation Tabs */
+      .tab-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 22px;
+      }
+
+      .tab-btn {
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: var(--ink-2);
+        border-radius: 10px;
+        padding: 10px 16px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+
+      .tab-btn:hover {
+        border-color: var(--blue);
+        color: var(--blue);
+      }
+
+      .tab-btn.active {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: #ffffff;
+      }
+
+      .tab-panel {
+        display: none;
+      }
+
+      .tab-panel.active {
+        display: block;
+      }
+
+      .formula-box {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--blue);
+        border-radius: 10px;
+        padding: 14px 16px;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        color: var(--ink);
+        margin: 14px 0;
+        overflow-x: auto;
+      }
+
+      .param-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 10px;
+        margin-top: 16px;
+      }
+
+      .param-item {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        padding: 10px 12px;
+      }
+
+      .param-item .k {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--blue-dark);
+        font-weight: 700;
+      }
+
+      .param-item .v {
+        margin-top: 3px;
+        font-size: 13px;
+        color: var(--ink-2);
+      }
+
+      /* Tables */
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--surface);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13.5px;
+      }
+
+      th,
+      td {
+        padding: 11px 14px;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+      }
+
+      th {
+        background: var(--surface-2);
+        font-weight: 700;
+        color: var(--ink-2);
+        white-space: nowrap;
+      }
+
+      tr:last-child td {
+        border-bottom: none;
+      }
+
+      tr.row-highlight {
+        background: var(--emerald-soft);
+      }
+
+      tr.row-warn {
+        background: var(--red-soft);
+      }
+
+      .num {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Bar Chart */
+      .chart-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 20px;
+        margin-bottom: 20px;
+      }
+
+      .chart-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .metric-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .metric-pill {
+        border: 1px solid var(--border-strong);
+        background: var(--surface-2);
+        color: var(--ink-2);
+        border-radius: 7px;
+        padding: 5px 11px;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .metric-pill.active {
+        background: var(--blue);
+        border-color: var(--blue);
+        color: #fff;
+      }
+
+      .bar-rows {
+        display: grid;
+        gap: 11px;
+      }
+
+      .bar-row {
+        display: grid;
+        grid-template-columns: 240px 1fr 70px;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .bar-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink-2);
+      }
+
+      .bar-track {
+        height: 22px;
+        background: var(--surface-3);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+
+      .bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        transition: width 0.35s ease;
+        background: linear-gradient(90deg, #3b82f6, #2563eb);
+      }
+
+      .bar-fill.best {
+        background: linear-gradient(90deg, #10b981, #059669);
+      }
+
+      .bar-fill.warn {
+        background: linear-gradient(90deg, #f87171, #dc2626);
+      }
+
+      .bar-val {
+        text-align: right;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      /* TCO Calculator */
+      .calc-controls {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 18px;
+        margin-bottom: 18px;
+      }
+
+      .slider-group label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink-2);
+        margin-bottom: 6px;
+      }
+
+      .slider-group label output {
+        font-family: var(--font-mono);
+        color: var(--blue);
+      }
+
+      .slider-group input[type='range'] {
+        width: 100%;
+        accent-color: var(--blue);
+      }
+
+      /* Library Breakdown Bars */
+      .dist-list {
+        display: grid;
+        gap: 10px;
+        margin-top: 12px;
+      }
+
+      .dist-item {
+        display: grid;
+        grid-template-columns: 112px 1fr 56px;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+      }
+
+      .dist-bar {
+        height: 10px;
+        background: var(--surface-3);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+
+      .dist-bar span {
+        display: block;
+        height: 100%;
+        background: var(--blue);
+        border-radius: 999px;
+      }
+
+      /* Code Blocks */
+      .code-card {
+        background: var(--code-bg);
+        color: var(--code-ink);
+        border-radius: var(--radius);
+        overflow: hidden;
+        border: 1px solid #1e293b;
+      }
+
+      .code-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 16px;
+        background: #1e293b;
+        font-size: 12.5px;
+        color: #94a3b8;
+        font-family: var(--font-mono);
+      }
+
+      .copy-btn {
+        border: 1px solid #475569;
+        background: transparent;
+        color: #e2e8f0;
+        border-radius: 6px;
+        padding: 3px 10px;
+        font-size: 12px;
+        cursor: pointer;
+        font-family: var(--font-sans);
+      }
+
+      .copy-btn:hover {
+        background: #334155;
+      }
+
+      .code-card pre {
+        margin: 0;
+        padding: 16px;
+        overflow-x: auto;
+        font-size: 13px;
+        line-height: 1.6;
+        color: #e2e8f0;
+      }
+
+      .code-card pre code {
+        background: transparent;
+        color: inherit;
+        padding: 0;
+        font-size: inherit;
+      }
+
+      .method-badge {
+        display: inline-block;
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 5px;
+      }
+
+      .m-get {
+        background: #dbeafe;
+        color: #1d4ed8;
+      }
+
+      .m-post {
+        background: #dcfce7;
+        color: #15803d;
+      }
+
+      /* Tech Stack Badges */
+      .stack-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+      }
+
+      .stack-tag {
+        padding: 6px 12px;
+        border-radius: 8px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink-2);
+      }
+
+      /* Footer */
+      footer.site-footer {
+        background: var(--ink);
+        color: #94a3b8;
+        padding: 40px 0;
+        font-size: 13.5px;
+      }
+
+      .footer-inner {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .footer-inner strong {
+        color: #f8fafc;
+      }
+
+      .footer-inner a {
+        color: #93c5fd;
+      }
+
+      /* Responsive */
+      @media (max-width: 980px) {
+        .hero-grid,
+        .sim-body,
+        .grid-2,
+        .grid-3,
+        .batch-banner,
+        .calc-controls {
+          grid-template-columns: 1fr;
+        }
+
+        .kpi-strip {
+          grid-template-columns: repeat(2, 1fr);
+        }
+
+        .sim-inspector {
+          border-left: none;
+          border-top: 1px solid var(--border);
+        }
+
+        .bar-row {
+          grid-template-columns: 1fr;
+          gap: 4px;
+        }
+
+        .bar-val {
+          text-align: left;
+        }
+      }
+
+      @media (max-width: 860px) {
+        .nav-inner {
+          flex-direction: column;
+          align-items: flex-start;
+          height: auto;
+          padding: 10px 0;
+          gap: 8px;
+        }
+
+        .nav-links {
+          width: 100%;
+          flex-wrap: wrap;
+          overflow-x: visible;
+          gap: 6px;
+        }
+
+        .nav-links a {
+          padding: 5px 10px;
+          font-size: 12.5px;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .container {
+          padding: 0 16px;
+        }
+
+        .kpi-strip {
+          grid-template-columns: 1fr;
+        }
+
+        .hero {
+          padding: 48px 0 40px;
+        }
+
+        section.section {
+          padding: 48px 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Sticky Navigation -->
+    <header class="site-nav">
+      <div class="container nav-inner">
+        <a class="nav-brand" href="#top">
+          <span class="brand-mark">E</span>
+          <span>Englishi · 英语教材智能点读系统</span>
+        </a>
+        <nav class="nav-links" aria-label="主导航">
+          <a href="#architecture">双轨架构</a>
+          <a href="#demo">交互演示</a>
+          <a href="#innovations">四大创新</a>
+          <a href="#evaluation">消融与成本</a>
+          <a href="#catalog">教材库与 API</a>
+          <a href="#quickstart" class="nav-cta">快速部署</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Hero -->
+    <section id="top" class="hero">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <div class="hero-badge">
+              <span class="badge-dot"></span>
+              v0.1.0 · 《面向英语教材的智能图文对齐点读与主题提纯系统》工程实现
+            </div>
+            <h1>
+              离线静态预编译 × 动态实拍流式<br />
+              <span class="accent-text">中小学英语教材智能点读系统</span>
+            </h1>
+            <p class="hero-desc">
+              直连小学、初中、高中全学段电子教材库与手机实拍页，融合
+              <strong>PP-DocLayoutV3 版面提纯</strong>、<strong>PP-OCRv6 词行双级定位</strong>、
+              <strong>XY-Cut++ 双栏阅读恢复</strong>、<strong>双门控大模型纠错</strong>与
+              <strong>Kokoro-82M 多角色双口音语音精灵</strong>，在离线零 API 成本下实现
+              <code>&lt; 15 ms</code> 零偏差 SVG 点读与逐词高亮跟读。
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="#demo">▶ 体验点读工作台演示</a>
+              <a class="btn" href="#evaluation">查看消融实验 &amp; TCO 对比</a>
+              <a class="btn" href="#quickstart">一键启动指南</a>
+            </div>
+          </div>
+
+          <div class="hero-card" aria-label="系统核心流水线概览">
+            <div class="hero-card-head">
+              <div class="window-dots">
+                <span style="background: #ef4444"></span>
+                <span style="background: #f59e0b"></span>
+                <span style="background: #10b981"></span>
+              </div>
+              <span>backend/pipeline/compiler.py</span>
+            </div>
+            <div class="hero-flow">
+              <div class="flow-step">
+                <div class="flow-num">01</div>
+                <div>
+                  <div class="flow-title">PP-DocLayoutV3 + 非对称 IoB 屏蔽</div>
+                  <div class="flow-sub">剔除页眉、页码、边栏等 11 类噪声（IoB ≥ 0.65）</div>
+                </div>
+                <span class="flow-tag">layout.py</span>
+              </div>
+              <div class="flow-step">
+                <div class="flow-num">02</div>
+                <div>
+                  <div class="flow-title">PP-OCRv6 词行双级框 + 缩略词融合</div>
+                  <div class="flow-sub">自动拼合 don't / Mrs. / T-shirt 完整单词热区</div>
+                </div>
+                <span class="flow-tag">ocr.py</span>
+              </div>
+              <div class="flow-step">
+                <div class="flow-num">03</div>
+                <div>
+                  <div class="flow-title">XY-Cut++ 排序 + 多矩形共享拓扑聚合</div>
+                  <div class="flow-sub">跨栏标题预掩码、跨行连字符消融、不侵入气泡</div>
+                </div>
+                <span class="flow-tag">aggregation.py</span>
+              </div>
+              <div class="flow-step">
+                <div class="flow-num">04</div>
+                <div>
+                  <div class="flow-title">置信度门控 + 否决门纠错</div>
+                  <div class="flow-sub">conf ≥ 0.92 零耗时跳过，NED &gt; 0.25 拒绝过度改写</div>
+                </div>
+                <span class="flow-tag">llm_gate.py</span>
+              </div>
+              <div class="flow-step">
+                <div class="flow-num">05</div>
+                <div>
+                  <div class="flow-title">教学语境归一化 + Kokoro-82M 语音精灵</div>
+                  <div class="flow-sub">中英分流、角色音色绑定、32 kbps 双口音 Opus</div>
+                </div>
+                <span class="flow-tag">tts_sprite.py</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Measured KPI Strip -->
+        <div class="kpi-strip">
+          <div class="kpi-card">
+            <div class="kpi-val">55 册</div>
+            <div class="kpi-label">已编录教材库</div>
+            <div class="kpi-note">小学 8 · 初中 6 · 高中 41（6 大版本）</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val blue">4,272 页</div>
+            <div class="kpi-label">已编译静态点读页</div>
+            <div class="kpi-note">52 册落盘 · WebP ~190 KB / 页</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val emerald">&lt; 15 ms</div>
+            <div class="kpi-label">静态点读起播延迟</div>
+            <div class="kpi-note">Howler.js 精灵切片 · 100% 离线可用</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val emerald">¥0.00</div>
+            <div class="kpi-label">全本地开源方案成本</div>
+            <div class="kpi-note">单本 / 12 册 / 100 人学期零 API 费用</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val">28 款</div>
+            <div class="kpi-label">Kokoro-82M 英美音色</div>
+            <div class="kpi-note">精选 22 款课堂男女声 · 全书角色一致</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Dual-Track Architecture -->
+    <section id="architecture" class="section alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">01 · System Architecture</span>
+          <h2>离线静态预编译 × 动态实拍流式双轨架构</h2>
+          <p>
+            针对“整套标准教材高频复读”与“临时试卷/实拍课本即拍即读”两类迥异场景，系统将重型计算前置至离线编译，同时为实时上传保留轻量流式通道。
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <article class="card track-card">
+            <span class="track-pill">轨道 A · 离线静态预编译（Standard Textbooks）</span>
+            <h3>一次编译，零延迟离线复用</h3>
+            <p>
+              适用于 SQLite 编录的 55 册标准电子教材 PDF。后台批量或前端单页触发编译，直接产出轻量静态资产包（<code>pNNN.webp</code> + <code>pNNN_us.opus</code> + <code>pNNN_uk.opus</code> + <code>pNNN.json</code>）。
+            </p>
+            <ul class="step-list">
+              <li>
+                <span class="step-dot"></span>
+                <span><strong>高清底图压缩</strong>：PyMuPDF 以 <code>200 DPI</code> 渲染为 WebP（Q85），实测单页中位体积仅 <strong>190.3 KB</strong>。</span>
+              </li>
+              <li>
+                <span class="step-dot"></span>
+                <span><strong>双口音语音精灵</strong>：单页所有英文语句拼接为美音/英音两个 <code>32 kbps</code> 单声道 Ogg Opus（句间 <code>150 ms</code> 间隙），单页中位体积 <strong>~285 KB</strong>。</span>
+              </li>
+              <li>
+                <span class="step-dot"></span>
+                <span><strong>毫秒级点播</strong>：前端 <code>Howler.js</code> 预加载单文件精灵，点击任意句子直接按 <code>sprite_span_ms</code> 切片播放，延迟 <strong>&lt; 15 ms</strong>。</span>
+              </li>
+            </ul>
+          </article>
+
+          <article class="card track-card dynamic">
+            <span class="track-pill">轨道 B · 动态实拍流式解析（Live Photo Upload）</span>
+            <h3>手机拍照上传，1 秒出热区、点击即合成</h3>
+            <p>
+              面向未预编译的课外读物、纸质练习册或手机实拍教材页（<code>POST /api/dynamic/parse</code>），自动完成图像纠偏、去噪排版并按需流式发声。
+            </p>
+            <ul class="step-list">
+              <li>
+                <span class="step-dot"></span>
+                <span><strong>EXIF 纠偏与尺寸封顶</strong>：自动旋转手机竖拍 EXIF 方向，长边超 <code>2200 px</code> 时 Lanczos 缩放，保障低延迟推理。</span>
+              </li>
+              <li>
+                <span class="step-dot"></span>
+                <span><strong>轻量极速 CV 管线</strong>：切换 <code>PP-OCRv6_small</code> 并复用完整版面屏蔽、XY-Cut++ 与教学归一化，实测约 <strong>0.8–1.5 s</strong> 返回完整可点读热区。</span>
+              </li>
+              <li>
+                <span class="step-dot"></span>
+                <span><strong>SHA-256 磁盘音频缓存</strong>：首次点击句子或双击单词调用 <code>/api/tts/speak</code> 合成并按 <code>accent|voice|speed|text</code> 哈希落盘，复读零延迟。</span>
+              </li>
+            </ul>
+          </article>
+        </div>
+
+        <!-- End-to-End Pipeline Flow -->
+        <div class="pipeline-box" aria-label="端到端编译管线流程图">
+          <div style="font-size: 13px; font-weight: 700; color: var(--ink-2); margin-bottom: 14px">
+            端到端单页编译与主题提纯管线（<code>analyze_page_image</code> → <code>compile_static_pdf_page</code>）
+          </div>
+          <div class="pipeline-nodes">
+            <div class="p-node">
+              <div>
+                <div class="p-node-idx">STAGE 1</div>
+                <div class="p-node-title">页面渲染</div>
+              </div>
+              <div class="p-node-sub">PyMuPDF 200 DPI<br />WebP Q85 / EXIF 纠偏</div>
+            </div>
+            <div class="p-arrow">→</div>
+            <div class="p-node">
+              <div>
+                <div class="p-node-idx">STAGE 2</div>
+                <div class="p-node-title">版面去噪</div>
+              </div>
+              <div class="p-node-sub">PP-DocLayoutV3<br />IoB ≥ 0.65 屏蔽 11 类噪声</div>
+            </div>
+            <div class="p-arrow">→</div>
+            <div class="p-node">
+              <div>
+                <div class="p-node-idx">STAGE 3</div>
+                <div class="p-node-title">词行 OCR</div>
+              </div>
+              <div class="p-node-sub">PP-OCRv6 ONNX<br />词框输出 + 缩略词融合</div>
+            </div>
+            <div class="p-arrow">→</div>
+            <div class="p-node">
+              <div>
+                <div class="p-node-idx">STAGE 4</div>
+                <div class="p-node-title">阅读排序</div>
+              </div>
+              <div class="p-node-sub">两级 XY-Cut++<br />跨栏预掩码 + 密度切分</div>
+            </div>
+            <div class="p-arrow">→</div>
+            <div class="p-node">
+              <div>
+                <div class="p-node-idx">STAGE 5</div>
+                <div class="p-node-title">跨行聚合</div>
+              </div>
+              <div class="p-node-sub">连字符消融<br />多矩形共享拓扑 rects</div>
+            </div>
+            <div class="p-arrow">→</div>
+            <div class="p-node">
+              <div>
+                <div class="p-node-idx">STAGE 6</div>
+                <div class="p-node-title">双门控纠错</div>
+              </div>
+              <div class="p-node-sub">conf &lt; 0.92 / OOV 准入<br />NED &gt; 0.25 否决门</div>
+            </div>
+            <div class="p-arrow">→</div>
+            <div class="p-node">
+              <div>
+                <div class="p-node-idx">STAGE 7</div>
+                <div class="p-node-title">语境提纯</div>
+              </div>
+              <div class="p-node-sub">中文静默 / 生词剥离<br />说话人多音色路由</div>
+            </div>
+            <div class="p-arrow">→</div>
+            <div class="p-node">
+              <div>
+                <div class="p-node-idx">STAGE 8</div>
+                <div class="p-node-title">精灵合成</div>
+              </div>
+              <div class="p-node-sub">Kokoro-82M US/UK<br />Opus 32kbps + 词时间戳</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Batch Compiler Highlight -->
+        <div class="batch-banner">
+          <div>
+            <h4>多进程断点续传全库批量编译器（<code>batch_runner.py</code>）</h4>
+            <p>
+              面向 Apple Silicon 多核与 NVIDIA CUDA 优化，全书按页顺序编译以保证同一本书内对话角色的音色一致性，并支持随时中断后 100% 断点续传。
+            </p>
+          </div>
+          <div class="batch-chips">
+            <span class="chip">spawn 进程安全隔离（防 ObjC/espeak 冲突）</span>
+            <span class="chip">ORT_THREADS 线程绑核防争抢</span>
+            <span class="chip">Graham LPT 大书优先调度</span>
+            <span class="chip">Google Drive 云端 PDF 后台预热</span>
+            <span class="chip">SQLite WAL 单协调者原子写入</span>
+            <span class="chip">可选 CUDAExecutionProvider 显存限额</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive Point-and-Read Simulator -->
+    <section id="demo" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">02 · Interactive Playground</span>
+          <h2>交互式点读工作台仿真体验</h2>
+          <p>
+            基于 <code>eval/ablation.py</code> 中的双栏对话与生词基准页以及 <code>PageViewer.vue</code>
+            同坐标系 <code>&lt;svg viewBox&gt;</code> 热区机制实时还原。单击英文句子体验逐词高亮朗读，双击任意单词弹出慢速跟读卡，或开启“热区序号 / 去噪遮罩”透视底层算法结果。
+          </p>
+        </div>
+
+        <div class="sim-shell">
+          <div class="sim-toolbar">
+            <div class="sim-toolbar-group">
+              <button class="sim-btn active" id="sim-play-all" type="button">▶ 整页连读</button>
+              <button class="sim-btn" id="sim-stop" type="button">⏹ 停止</button>
+              <button class="sim-btn active" id="sim-toggle-outlines" type="button">热区与 XY-Cut++ 序号</button>
+              <button class="sim-btn active-red" id="sim-toggle-noise" type="button">去噪遮罩 (3 处)</button>
+            </div>
+            <div class="sim-toolbar-group">
+              <button class="sim-btn active" data-sim-accent="us" type="button">美音 US</button>
+              <button class="sim-btn" data-sim-accent="uk" type="button">英音 UK</button>
+              <button class="sim-btn active" id="sim-speech-toggle" type="button" title="启用浏览器语音合成同步发声">
+                🔊 浏览器试听: 开
+              </button>
+            </div>
+          </div>
+
+          <div class="sim-body">
+            <!-- Simulated Textbook Canvas -->
+            <div class="sim-canvas-wrap">
+              <div class="sim-page-stage" id="sim-stage">
+                <svg
+                  class="sim-svg"
+                  id="sim-svg"
+                  viewBox="0 0 1600 1060"
+                  xmlns="http://www.w3.org/2000/svg"
+                  role="img"
+                  aria-label="英语教材双栏点读仿真页面"
+                >
+                  <!-- Textbook Paper Background -->
+                  <rect x="0" y="0" width="1600" height="1060" fill="#fffdf9" />
+                  <!-- Top Header Bar -->
+                  <rect x="0" y="0" width="1600" height="86" fill="#f1f5f9" />
+                  <line x1="0" y1="86" x2="1600" y2="86" stroke="#e2e8f0" stroke-width="2" />
+                  <text id="sim-txt-header" x="520" y="54" font-size="30" fill="#64748b" font-family="Georgia, serif">Unit 2 Ways to go to school</text>
+
+                  <!-- Cross-Column Title Banner -->
+                  <rect x="100" y="106" width="1395" height="72" rx="12" fill="#eff6ff" stroke="#bfdbfe" stroke-width="2" />
+                  <text id="sim-txt-u1" x="162" y="154" font-size="38" font-weight="700" fill="#1e3a8a" font-family="system-ui, sans-serif">Section A Let's talk</text>
+
+                  <!-- Chinese Instruction -->
+                  <text id="sim-txt-cjk" x="122" y="232" font-size="27" fill="#475569" font-family="PingFang SC, sans-serif">1. 听录音，跟读对话。</text>
+
+                  <!-- Left Column Dialogue Bubble -->
+                  <rect x="100" y="264" width="665" height="220" rx="18" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" />
+                  <circle cx="148" cy="312" r="22" fill="#dbeafe" />
+                  <text x="148" y="320" text-anchor="middle" font-size="21" font-weight="700" fill="#1d4ed8">M</text>
+                  <text id="sim-txt-u2-0" x="224" y="322" font-size="30" font-weight="600" fill="#0f172a" font-family="system-ui, sans-serif">Mike: Good morning, Mrs</text>
+                  <text id="sim-txt-u2-1" x="132" y="384" font-size="30" font-weight="600" fill="#0f172a" font-family="system-ui, sans-serif">Smith! How do you come to school?</text>
+                  <text x="132" y="450" font-size="18.5" fill="#64748b" font-family="monospace">[OCR "rnorning" (conf=0.84) → 门控纠错为 "morning"]</text>
+
+                  <!-- Left Column Vocab Card -->
+                  <rect x="100" y="525" width="665" height="190" rx="18" fill="#fffbeb" stroke="#fde68a" stroke-width="2" />
+                  <text x="132" y="575" font-size="22" font-weight="700" fill="#b45309" font-family="PingFang SC, sans-serif">生词慢读区 · Vocabulary (0.82x)</text>
+                  <text id="sim-txt-u3" x="166" y="638" font-size="33" font-weight="700" fill="#0f172a" font-family="system-ui, sans-serif">helmet  /ˈhelmɪt/  n. 头盔</text>
+                  <text x="132" y="688" font-size="18.5" fill="#92400e" font-family="monospace">[自动剥离音标/词性/中文释义 → 仅朗读 "helmet"]</text>
+
+                  <!-- Right Column Dialogue Bubble (3 lines with cross-line hyphenation) -->
+                  <rect x="820" y="264" width="675" height="310" rx="18" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" />
+                  <circle cx="868" cy="312" r="22" fill="#fce7f3" />
+                  <text x="868" y="320" text-anchor="middle" font-size="21" font-weight="700" fill="#be185d">S</text>
+                  <text id="sim-txt-u4-0" x="944" y="322" font-size="30" font-weight="600" fill="#0f172a" font-family="system-ui, sans-serif">Sarah: I usually go to</text>
+                  <text id="sim-txt-u4-1" x="852" y="384" font-size="30" font-weight="600" fill="#0f172a" font-family="system-ui, sans-serif">school by inter-</text>
+                  <text id="sim-txt-u4-2" x="852" y="446" font-size="30" font-weight="600" fill="#0f172a" font-family="system-ui, sans-serif">national bus.</text>
+                  <text x="852" y="520" font-size="18.5" fill="#64748b" font-family="monospace">[跨行连字符消融 "inter-national" + 多矩形拓扑 rects×3]</text>
+
+                  <!-- Illustration Decoration -->
+                  <rect x="820" y="610" width="675" height="295" rx="18" fill="#f0f9ff" stroke="#bae6fd" stroke-width="2" />
+                  <text x="860" y="666" font-size="24" font-weight="700" fill="#0369a1" font-family="PingFang SC, sans-serif">Multi-Rect Shared Topology 示意图</text>
+                  <text x="860" y="712" font-size="22" fill="#334155" font-family="PingFang SC, sans-serif">传统外接大矩形易覆盖相邻气泡与插画；</text>
+                  <text x="860" y="748" font-size="22" fill="#334155" font-family="PingFang SC, sans-serif">Englishi 为每句保留逐行紧致矩形列表 rects，</text>
+                  <text x="860" y="784" font-size="22" fill="#334155" font-family="PingFang SC, sans-serif">通过 SVG &lt;g&gt; 统一响应悬停、点击与词级高亮。</text>
+                  <rect x="860" y="814" width="180" height="44" rx="10" fill="#2563eb" />
+                  <text x="950" y="843" text-anchor="middle" font-size="21" font-weight="700" fill="#fff">单击整句点读</text>
+                  <rect x="1060" y="814" width="210" height="44" rx="10" fill="#f59e0b" />
+                  <text x="1165" y="843" text-anchor="middle" font-size="21" font-weight="700" fill="#fff">双击单词慢读</text>
+
+                  <!-- Footer Page Number -->
+                  <line x1="100" y1="955" x2="1500" y2="955" stroke="#e2e8f0" stroke-width="2" />
+                  <text id="sim-txt-num" x="800" y="1012" text-anchor="middle" font-size="30" font-weight="700" fill="#64748b" font-family="monospace">16</text>
+
+                  <!-- Interactive SVG Layers populated by JS -->
+                  <g id="sim-noise-layer"></g>
+                  <g id="sim-utterances-layer"></g>
+                </svg>
+
+                <!-- Double-Click Single Word Popup -->
+                <div class="sim-word-popup" id="sim-word-popup" hidden>
+                  <div class="sim-word-popup-head">
+                    <strong id="sim-popup-word">word</strong>
+                    <button class="close-x" id="sim-popup-close" type="button" aria-label="关闭">×</button>
+                  </div>
+                  <div class="sim-word-popup-actions">
+                    <button id="sim-popup-normal" type="button">🔊 标准读 (0.92x)</button>
+                    <button id="sim-popup-slow" type="button">🐢 慢速 (0.72x)</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Telemetry & Utterance Inspector -->
+            <aside class="sim-inspector">
+              <div style="display: flex; justify-content: space-between; align-items: center">
+                <strong style="font-size: 14.5px">点读语句（XY-Cut++ 排序）</strong>
+                <span class="pill-tag pill-spk">4 句 · 0 泄漏</span>
+              </div>
+
+              <div class="sim-telemetry">
+                <div class="tel-box">
+                  <span>版面 + 教学降噪</span>
+                  <b>3 处已屏蔽</b>
+                </div>
+                <div class="tel-box">
+                  <span>当前口音 / 精灵</span>
+                  <b id="sim-tel-accent">美音 US (291 KB)</b>
+                </div>
+                <div class="tel-box">
+                  <span>门控纠错统计</span>
+                  <b>2 处修正 · 1 处否决</b>
+                </div>
+                <div class="tel-box">
+                  <span>静态点读延迟</span>
+                  <b id="sim-tel-lat">9 ms</b>
+                </div>
+              </div>
+
+              <div class="sim-utt-list" id="sim-utt-list"></div>
+
+              <div
+                style="
+                  margin-top: auto;
+                  padding: 10px 12px;
+                  border-radius: 9px;
+                  background: var(--surface-2);
+                  border: 1px solid var(--border);
+                  font-size: 12px;
+                  color: var(--ink-3);
+                "
+              >
+                提示：单击左侧教材图任意蓝色热区可触发逐词金色高亮；<strong>双击</strong>任意英文单词（如
+                <code>international</code>、<code>helmet</code>）可弹出单字慢速跟读卡。
+              </div>
+            </aside>
+          </div>
+
+          <div class="sim-status-bar">
+            <span id="sim-now-playing">就绪：点击教材热区或“整页连读”开始体验零偏差点读。</span>
+            <span style="font-family: var(--font-mono); font-size: 12px; color: var(--ink-3)">
+              viewBox="0 0 1600 1060" · Multi-Rect SVG + Word Timing Alignment
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Four Core Algorithmic Innovations -->
+    <section id="innovations" class="section alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">03 · Core Innovations</span>
+          <h2>四大核心算法模块深度拆解</h2>
+          <p>
+            每一项创新均对应独立可测的后端管线模块，彻底解决英语教材中普遍存在的页眉噪声误读、双栏跨行乱序、大模型过度改写与中英混排音色割裂四大痛点。
+          </p>
+        </div>
+
+        <div class="tab-bar" role="tablist" aria-label="四大创新模块切换">
+          <button class="tab-btn active" data-tab="inn1" role="tab" aria-selected="true" type="button">
+            创新一 · IoB 空间屏蔽与 XY-Cut++
+          </button>
+          <button class="tab-btn" data-tab="inn2" role="tab" aria-selected="false" type="button">
+            创新二 · 词行定位与多矩形拓扑聚合
+          </button>
+          <button class="tab-btn" data-tab="inn3" role="tab" aria-selected="false" type="button">
+            创新三 · 置信度门控与否决门纠错
+          </button>
+          <button class="tab-btn" data-tab="inn4" role="tab" aria-selected="false" type="button">
+            创新四 · 教学语境提纯与 Opus 精灵
+          </button>
+        </div>
+
+        <!-- Tab 1 -->
+        <div class="tab-panel active" id="tab-inn1">
+          <div class="grid-2">
+            <div class="card">
+              <h3>非对称盒内包含率（IoB）空间去噪</h3>
+              <p>
+                教材页面包含大量页眉单元名、页脚页码、装订侧栏与注释。常规 IoU 在小文本框落入大噪声框时会因分母过大而漏判；系统在
+                <code>backend/pipeline/layout.py</code> 中采用非对称 <strong>IoB（Intersection-over-Box）</strong>：
+              </p>
+              <div class="formula-box">
+                IoB(B_line, B_noise) = Area(B_line ∩ B_noise) / Area(B_line) ≥ 0.65
+              </div>
+              <p>
+                默认采用 Apache 2.0 协议的 <code>PP-DocLayoutV3</code>（支持切换 <code>DocLayout-YOLO</code>），覆盖
+                <code>header</code>、<code>footer</code>、<code>number</code>、<code>page_number</code>、<code>footnote</code>、<code>aside_text</code>、<code>abandon</code>、<code>seal</code> 等 <strong>11 类噪声区域</strong>；同时增设顶/底边距兜底（<code>cy &lt; 0.045H</code> 或 <code>cy &gt; 0.945H</code> 的孤立数字页码）。
+              </p>
+            </div>
+            <div class="card">
+              <h3>两级 XY-Cut++ 双栏阅读顺序恢复</h3>
+              <p>
+                针对双栏阅读、跨栏主标题与图文 L 形绕排场景，<code>backend/pipeline/reading_order.py</code> 实现三步恢复：
+              </p>
+              <ul class="step-list">
+                <li>
+                  <span class="step-dot"></span>
+                  <span><strong>跨栏元素预掩码</strong>：宽度超过 <code>β × median_w</code>（<code>β = 1.3</code>）且水平跨越多列分离块时，先临时移出投影计算。</span>
+                </li>
+                <li>
+                  <span class="step-dot"></span>
+                  <span><strong>密度比自适应横纵切分</strong>：计算区域密度比 <code>τ = Σh / Σw</code>，与阈值 <code>τ₀ = 0.9</code> 比较，自动在水平行切（XY-Cut）与垂直列切（YX-Cut）间切换。</span>
+                </li>
+                <li>
+                  <span class="step-dot"></span>
+                  <span><strong>几何锚点回插与两级排序</strong>：先对版面区块全局排序，再对区块内行排序，最后将掩码跨栏标题插回其下方最近子块之前。</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div class="param-grid">
+            <div class="param-item">
+              <div class="k">IOB_NOISE_THRESHOLD</div>
+              <div class="v"><code>0.65</code>（正文回挂阈值 <code>0.45</code>）</div>
+            </div>
+            <div class="param-item">
+              <div class="k">NOISE_LAYOUT_LABELS</div>
+              <div class="v">11 类非主题版面标签集合</div>
+            </div>
+            <div class="param-item">
+              <div class="k">XY-Cut++ β / τ₀</div>
+              <div class="v"><code>β = 1.3</code> · <code>τ₀ = 0.9</code></div>
+            </div>
+            <div class="param-item">
+              <div class="k">实测去噪均值</div>
+              <div class="v">4,272 页抽样中位数 <strong>7 处/页</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2 -->
+        <div class="tab-panel" id="tab-inn2">
+          <div class="grid-2">
+            <div class="card">
+              <h3>PP-OCRv6 词行双级框与英文缩略词融合</h3>
+              <p>
+                <code>backend/pipeline/ocr.py</code> 通过 <code>RapidOCR</code> ONNX 运行 <code>PP-OCRv6</code>（离线
+                <code>medium</code> / 实拍 <code>small</code>），并针对教材排版缺陷内置三项工程加固：
+              </p>
+              <ul class="step-list">
+                <li>
+                  <span class="step-dot"></span>
+                  <span><strong>抗截断检测参数</strong>：设置 <code>limit_side_len=2048</code> 与 <code>unclip_ratio=1.7</code>，防止大字号单元标题或紧凑行首尾字母被裁剪。</span>
+                </li>
+                <li>
+                  <span class="step-dot"></span>
+                  <span><strong>缩略词 / 连字符词框合并</strong>：开启 <code>return_word_box=True</code> 后，自动合并被拆散的 <code>don + ' + t → don't</code>、<code>T + - + shirt → T-shirt</code>、<code>Mrs + . → Mrs.</code>，确保双击查词完整命中。</span>
+                </li>
+                <li>
+                  <span class="step-dot"></span>
+                  <span><strong>空白页防崩溃守卫</strong>：像素标准差 <code>std &lt; 1.5</code> 时直接短路返回，规避 PaddleOCR 空页异常。</span>
+                </li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>跨行语义聚合与多矩形共享拓扑</h3>
+              <p>
+                <code>backend/pipeline/aggregation.py</code> 将同一话轮的物理换行聚合为完整语义句，同时保留逐行紧致矩形列表 <code>rects</code>：
+              </p>
+              <ul class="step-list">
+                <li>
+                  <span class="step-dot"></span>
+                  <span><strong>五重合并约束</strong>：同版面 <code>region_id</code>、CJK 占比 ≤ 0.45 且非生词行、字高比 <code>0.6–1.65</code>、垂直行距 <code>≤ 0.95h</code>、水平重叠 <code>≥ 30%</code>。</span>
+                </li>
+                <li>
+                  <span class="step-dot"></span>
+                  <span><strong>句末与说话人边界识别</strong>：排除 <code>Mr. / Mrs. / e.g. / a.m.</code> 等非句末缩写，遇到 <code>Sarah:</code> 或题号 <code>1. / (2)</code> 自动断句。</span>
+                </li>
+                <li>
+                  <span class="step-dot"></span>
+                  <span><strong>连字符智能消融</strong>：检测行尾 <code>inter-</code> 与次行 <code>national</code>，经 <code>pyspellchecker</code> 验证后无缝还原为 <code>international</code> 并同步修正词框文本。</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div class="param-grid">
+            <div class="param-item">
+              <div class="k">OCR_LIMIT_SIDE_LEN</div>
+              <div class="v"><code>2048 px</code>（防大标题模糊/截断）</div>
+            </div>
+            <div class="param-item">
+              <div class="k">OCR_UNCLIP_RATIO</div>
+              <div class="v"><code>1.7</code>（保护紧凑行首尾字符）</div>
+            </div>
+            <div class="param-item">
+              <div class="k">Horizontal Overlap</div>
+              <div class="v"><code>≥ 30%</code> 且垂直行距 <code>≤ 0.95h</code></div>
+            </div>
+            <div class="param-item">
+              <div class="k">Multi-Rect SVG</div>
+              <div class="v">每句保留独立行框数组 <code>rects[]</code></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3 -->
+        <div class="tab-panel" id="tab-inn3">
+          <div class="grid-2">
+            <div class="card">
+              <h3>准入门（Admission Gate）：高频零延迟放行</h3>
+              <p>
+                ICDAR 2026 HIPE-OCRepair 研究表明，对高质量印刷体无差别调用大模型会引发严重的“过度改写与幻觉”。<code>backend/pipeline/llm_gate.py</code> 设计两级安全门控：
+              </p>
+              <div class="formula-box">
+                Skip LLM ⇔ ( avg_conf ≥ 0.92 ) ∧ ( |OOV(text)| == 0 )
+              </div>
+              <p>
+                内置覆盖人教 PEP / 外研 / 北师大 / 译林等教材的专有名词白名单（如 <code>Binbin</code>、<code>Wu</code>、<code>Zoom</code>、<code>Zip</code>、<code>Daming</code>、<code>Lingling</code>、<code>Phonics</code> 等），并自动跳过句中首字母大写的专有名词与音标括号，大幅减少误触发。
+              </p>
+            </div>
+            <div class="card">
+              <h3>否决门（Veto Gate）：彻底扼杀幻觉改写</h3>
+              <p>
+                对触发纠错的低置信度或含 OOV 句（如 <code>rnorning → morning</code>、<code>sch00l → school</code>），调用 OpenAI 兼容接口（本地 Ollama <code>qwen3:4b</code> 或云端 <code>qwen3.7-flash</code>，<code>temperature=0.0</code>），输出必须通过严格否决门：
+              </p>
+              <div class="formula-box">
+                Veto &amp; Revert ⇔ ( NED(orig, cand) &gt; 0.25 ) ∨ ( |wc(cand) − wc(orig)| &gt; 1 )
+              </div>
+              <p>
+                一旦大模型擅自润色、扩写或删词（如把 <code>Section A Let's talk</code> 改写成整段说明），归一化编辑距离 <code>NED</code> 与词数门控会立即否决并安全回退原文；未配置 <code>LLM_BASE_URL</code> 时系统自动保持零成本纯规则离线运行。
+              </p>
+            </div>
+          </div>
+          <div class="param-grid">
+            <div class="param-item">
+              <div class="k">LLM_CONF_THRESHOLD</div>
+              <div class="v"><code>0.92</code>（清洁高置信度句直通）</div>
+            </div>
+            <div class="param-item">
+              <div class="k">LLM_NED_VETO_THRESHOLD</div>
+              <div class="v"><code>0.25</code>（Levenshtein 归一化距离）</div>
+            </div>
+            <div class="param-item">
+              <div class="k">Word Count Guard</div>
+              <div class="v"><code>|Δwc| ≤ 1</code>（防增删词幻觉）</div>
+            </div>
+            <div class="param-item">
+              <div class="k">兼容后端</div>
+              <div class="v">Ollama <code>qwen3:4b</code> / 云端 <code>qwen3.7-flash</code></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 4 -->
+        <div class="tab-panel" id="tab-inn4">
+          <div class="grid-2">
+            <div class="card">
+              <h3>教学语境归一化与多角色音色路由</h3>
+              <p>
+                <code>backend/pipeline/normalizer.py</code> 将原始展示文本（<code>display_text</code>）精准提纯为自然口语朗读文本（<code>tts_text</code>）：
+              </p>
+              <ul class="step-list">
+                <li>
+                  <span class="step-dot"></span>
+                  <span><strong>中文题干自动静默</strong>：当 <code>CJK 占比 &gt; 50%</code> 且英文词少于 2 个时标记为 <code>cjk_instruction</code>，不生成干扰热区。</span>
+                </li>
+                <li>
+                  <span class="step-dot"></span>
+                  <span><strong>生词表专项处理</strong>：检测音标（<code>/ˈhelmɪt/</code>）或词性（<code>n. / vt. / adj.</code>），剥离非朗读标记并以 <code>0.82x</code> 慢速清晰朗读词头。</span>
+                </li>
+                <li>
+                  <span class="step-dot"></span>
+                  <span><strong>课堂口语展开</strong>：自动展开斜杠选择（<code>He / She → He or She</code>）、填空横线（<code>____ → blank</code>）与年份读法（<code>1998 → nineteen ninety-eight</code>）。</span>
+                </li>
+                <li>
+                  <span class="step-dot"></span>
+                  <span><strong>全书角色一致音色</strong>：<code>SpeakerVoiceRouter</code> 识别 <code>Mike:</code> / <code>Mrs Smith:</code> 等说话人并推断性别，全书稳定映射至美音/英音男女声池。</span>
+                </li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>Kokoro-82M 语音精灵与词级时间戳对齐</h3>
+              <p>
+                <code>backend/pipeline/tts_sprite.py</code> 常驻单一 <code>Kokoro-82M INT8 ONNX</code> 实例，配合 <code>PyAV (libopus)</code> 构建紧凑的音频精灵：
+              </p>
+              <ul class="step-list">
+                <li>
+                  <span class="step-dot"></span>
+                  <span><strong>双口音 32 kbps Opus</strong>：以 <code>24 kHz</code> 单声道合成美音（<code>en-us</code>）与英音（<code>en-gb</code>），每句间插入 <code>150 ms</code> 静音防串音，自动兼容 libsndfile 兜底。</span>
+                </li>
+                <li>
+                  <span class="step-dot"></span>
+                  <span><strong>音素加权词级对齐</strong>：先通过能量阈值（峰值 <code>3%</code>）定位有效发声区间，再结合 <code>espeak</code> 音素长度缓存与标点停顿加权（句末 <code>+3.5</code>、逗号 <code>+1.8</code>）推算每个单词的 <code>t_ms</code>，跳过不发声的说话人前缀。</span>
+                </li>
+                <li>
+                  <span class="step-dot"></span>
+                  <span><strong>28 款内置英美音色</strong>：课堂路由精选 7 US 女声、7 US 男声、4 UK 女声、4 UK 男声（旁白默认 <code>af_heart</code> / <code>bf_emma</code>）。</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div class="param-grid">
+            <div class="param-item">
+              <div class="k">OPUS_BITRATE / SR</div>
+              <div class="v"><code>32 kbps</code> Mono · <code>24 kHz</code></div>
+            </div>
+            <div class="param-item">
+              <div class="k">DEFAULT / VOCAB SPEED</div>
+              <div class="v">常规 <code>0.92x</code> · 生词 <code>0.82x</code></div>
+            </div>
+            <div class="param-item">
+              <div class="k">SPRITE_GAP_MS</div>
+              <div class="v"><code>150 ms</code> 句间保护静音</div>
+            </div>
+            <div class="param-item">
+              <div class="k">实测单页语音体积</div>
+              <div class="v">US <strong>290.6 KB</strong> · UK <strong>280.3 KB</strong>（中位数）</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Evaluation & TCO -->
+    <section id="evaluation" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">04 · Academic Evaluation &amp; TCO</span>
+          <h2>五级消融实验与全栈架构成本定量对比</h2>
+          <p>
+            以下所有指标均由 <code>uv run python -m backend.cli eval --json</code> 在真实管线代码上实时测得（实现见
+            <code>eval/metrics.py</code> 与 <code>eval/ablation.py</code>）。
+          </p>
+        </div>
+
+        <!-- Interactive Ablation Chart -->
+        <div class="chart-card">
+          <div class="chart-head">
+            <div>
+              <h3 style="margin: 0; font-size: 17px">五级渐进式消融指标可视化</h3>
+              <div id="ablation-insight" style="font-size: 13px; color: var(--ink-3); margin-top: 3px">
+                字符错误率 CER（越低越好 ↓）：直观可见无门控 LLM（3a）引发严重过度纠错，经双门控（3b）与教学提纯（4）归零。
+              </div>
+            </div>
+            <div class="metric-pills" id="ablation-metric-pills">
+              <button class="metric-pill active" data-metric="cer" type="button">CER ↓</button>
+              <button class="metric-pill" data-metric="wer" type="button">WER ↓</button>
+              <button class="metric-pill" data-metric="nlr" type="button">噪声泄漏 NLR ↓</button>
+              <button class="metric-pill" data-metric="trr" type="button">主题召回 TRR ↑</button>
+              <button class="metric-pill" data-metric="gf1_07" type="button">gF1@IoU≥0.7 ↑</button>
+            </div>
+          </div>
+          <div class="bar-rows" id="ablation-bars"></div>
+        </div>
+
+        <!-- Ablation Full Table -->
+        <div class="table-wrap" style="margin-bottom: 42px">
+          <table>
+            <thead>
+              <tr>
+                <th>消融阶段（Ablation Stage）</th>
+                <th>NLR ↓</th>
+                <th>TRR ↑</th>
+                <th>CER ↓</th>
+                <th>WER ↓</th>
+                <th>Kendall's τ ↑</th>
+                <th>BLEU-4 ↑</th>
+                <th>ARD ↓</th>
+                <th>gF1@0.7 ↑</th>
+              </tr>
+            </thead>
+            <tbody id="ablation-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- Interactive TCO Cost Model -->
+        <div class="section-head" style="margin-bottom: 20px">
+          <span class="section-eyebrow">Engineering Economics</span>
+          <h3 style="margin: 0 0 8px; font-size: 24px">全栈总拥有成本（TCO）动态试算器</h3>
+          <p>
+            复用 <code>eval/metrics.py</code> 中 <code>compute_tco_comparison()</code> 的精确计费模型（默认：单本 120 页 / 3,600 句、全套 12 册、100 名学生一学期 90 天每日 40 次点击共 36 万次交互），拖动滑块可实时推演不同办学规模下的五种架构支出。
+          </p>
+        </div>
+
+        <div class="calc-controls">
+          <div class="slider-group">
+            <label for="tco-books">
+              <span>教材套书册数</span>
+              <output id="tco-books-out">12 册</output>
+            </label>
+            <input id="tco-books" type="range" min="1" max="55" step="1" value="12" />
+          </div>
+          <div class="slider-group">
+            <label for="tco-students">
+              <span>班级 / 学校学生人数</span>
+              <output id="tco-students-out">100 人</output>
+            </label>
+            <input id="tco-students" type="range" min="10" max="1000" step="10" value="100" />
+          </div>
+          <div class="slider-group">
+            <label for="tco-clicks">
+              <span>每生每日点读次数（90 天/学期）</span>
+              <output id="tco-clicks-out">40 次/天</output>
+            </label>
+            <input id="tco-clicks" type="range" min="10" max="120" step="5" value="40" />
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>部署架构方案</th>
+                <th>单本成本 (120 页)</th>
+                <th id="tco-series-head">12 册整套成本</th>
+                <th id="tco-sem-head">学期总支出 (36.0 万次点击)</th>
+                <th>点读响应延迟</th>
+                <th>离线能力</th>
+              </tr>
+            </thead>
+            <tbody id="tco-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Catalog, Schema & REST API -->
+    <section id="catalog" class="section alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">05 · Corpus, Schema &amp; Interfaces</span>
+          <h2>55 册教材库实况、前端特性与 REST API 契约</h2>
+          <p>
+            系统以 SQLite WAL 模式维护电子教材目录与编译状态，并通过清晰的 Pydantic Manifest 契约驱动 Vue 3 + TypeScript + Howler.js 点读前端。
+          </p>
+        </div>
+
+        <div class="grid-3" style="margin-bottom: 24px">
+          <div class="card">
+            <h3>学段分布（55 册编录）</h3>
+            <p>覆盖义务教育与普通高中英语核心课标教材，支持按学段、版本、书名实时检索。</p>
+            <div class="dist-list">
+              <div class="dist-item">
+                <span>高中英语</span>
+                <div class="dist-bar"><span style="width: 74.5%"></span></div>
+                <span class="num">41 册</span>
+              </div>
+              <div class="dist-item">
+                <span>小学英语</span>
+                <div class="dist-bar"><span style="width: 14.5%; background: #0284c7"></span></div>
+                <span class="num">8 册</span>
+              </div>
+              <div class="dist-item">
+                <span>初中英语</span>
+                <div class="dist-bar"><span style="width: 10.9%; background: #059669"></span></div>
+                <span class="num">6 册</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>教材版本覆盖（6 大版本）</h3>
+            <p>内置对应各主流出版社人物与地名白名单，精准服务不同教材体系。</p>
+            <div class="dist-list">
+              <div class="dist-item">
+                <span>人教版</span>
+                <div class="dist-bar"><span style="width: 100%"></span></div>
+                <span class="num">13 册</span>
+              </div>
+              <div class="dist-item">
+                <span>上教与上外版</span>
+                <div class="dist-bar"><span style="width: 100%"></span></div>
+                <span class="num">13 册</span>
+              </div>
+              <div class="dist-item">
+                <span>人教 PEP 版</span>
+                <div class="dist-bar"><span style="width: 61.5%"></span></div>
+                <span class="num">8 册</span>
+              </div>
+              <div class="dist-item">
+                <span>北师 / 外研 / 译林</span>
+                <div class="dist-bar"><span style="width: 53.8%; background: #64748b"></span></div>
+                <span class="num">各 7 册</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Vue 3 点读工作台核心交互</h3>
+            <ul class="step-list" style="margin-top: 4px">
+              <li><span class="step-dot"></span><span><strong>同坐标系 SVG 热区</strong>：<code>viewBox</code> 锚定原图像素，60%–190% 任意缩放零偏移。</span></li>
+              <li><span class="step-dot"></span><span><strong>双模式朗读</strong>：支持单句点读、整页连读，<code>0.85x / 1.0x / 1.15x</code> 三档变速。</span></li>
+              <li><span class="step-dot"></span><span><strong>逐词高亮 + 查词卡</strong>：播放时金色高亮当前单词，双击弹出标准/慢速单字跟读卡。</span></li>
+              <li><span class="step-dot"></span><span><strong>算法可视化调试</strong>：一键显隐“热区序号”“去噪遮罩”与实时延迟/体积遥测。</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- REST API Table -->
+          <div>
+            <h3 style="margin: 0 0 12px; font-size: 18px">FastAPI 核心端点（<code>backend/app.py</code>）</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>方法</th>
+                    <th>路由路径</th>
+                    <th>职责说明</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="method-badge m-get">GET</span></td>
+                    <td><code>/api/health</code></td>
+                    <td>检查教材根目录、Kokoro-82M 模型与数据目录就绪状态</td>
+                  </tr>
+                  <tr>
+                    <td><span class="method-badge m-get">GET</span></td>
+                    <td><code>/api/compile/status</code></td>
+                    <td>读取全库批量编译原子进度 JSON</td>
+                  </tr>
+                  <tr>
+                    <td><span class="method-badge m-get">GET</span></td>
+                    <td><code>/api/books</code></td>
+                    <td>按学段 <code>stage</code> / 版本 <code>edition</code> / 关键词 <code>q</code> 检索教材</td>
+                  </tr>
+                  <tr>
+                    <td><span class="method-badge m-post">POST</span></td>
+                    <td><code>/api/books/reindex</code></td>
+                    <td>扫描 <code>TEXTBOOK_ROOT</code> 并重建 SQLite 目录索引</td>
+                  </tr>
+                  <tr>
+                    <td><span class="method-badge m-get">GET</span></td>
+                    <td><code>/api/books/{id}/pages/{n}</code></td>
+                    <td>获取已编译页面 Manifest（<code>?compile=true</code> 可按需编译）</td>
+                  </tr>
+                  <tr>
+                    <td><span class="method-badge m-post">POST</span></td>
+                    <td><code>/api/books/{id}/pages/{n}/compile</code></td>
+                    <td>单页静态预编译（<code>?force=true</code> 强制重编）</td>
+                  </tr>
+                  <tr>
+                    <td><span class="method-badge m-get">GET</span></td>
+                    <td><code>/api/books/{id}/pages/{n}/preview</code></td>
+                    <td>未编译页快速 110 DPI WebP 预览图</td>
+                  </tr>
+                  <tr>
+                    <td><span class="method-badge m-post">POST</span></td>
+                    <td><code>/api/dynamic/parse</code></td>
+                    <td>上传教材实拍图（≤ 20 MB），实时返回可点读 Manifest</td>
+                  </tr>
+                  <tr>
+                    <td><span class="method-badge m-get">GET</span></td>
+                    <td><code>/api/tts/speak</code></td>
+                    <td>按需 Kokoro TTS + SHA-256 磁盘缓存（单句与双击查词）</td>
+                  </tr>
+                  <tr>
+                    <td><span class="method-badge m-get">GET</span></td>
+                    <td><code>/api/eval/tco</code></td>
+                    <td>返回 5 架构 TCO 定量对比数据</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Manifest JSON Example -->
+          <div>
+            <h3 style="margin: 0 0 12px; font-size: 18px">静态页面 Manifest 数据契约（<code>backend/schemas.py</code>）</h3>
+            <div class="code-card">
+              <div class="code-head">
+                <span>data/books/&lt;book_id&gt;/p016.json</span>
+                <button class="copy-btn" data-copy-target="manifest-code" type="button">复制 JSON</button>
+              </div>
+              <pre><code id="manifest-code">{
+  "page_id": "bk_015e14ec5b_p016",
+  "image_url": "/static/books/bk_015e14ec5b/p016.webp",
+  "image_size": [1600, 2200],
+  "audio_sprite_urls": {
+    "us": "/static/books/bk_015e14ec5b/p016_us.opus",
+    "uk": "/static/books/bk_015e14ec5b/p016_uk.opus"
+  },
+  "utterances": [
+    {
+      "id": "u_02",
+      "order": 1,
+      "rects": [[120, 240, 700, 280], [120, 290, 720, 330]],
+      "display_text": "Mike: Good morning, Mrs Smith! How do you come to school?",
+      "tts_text": "Good morning, Mrs Smith! How do you come to school?",
+      "speaker": "Mike",
+      "voice": "am_michael",
+      "voice_uk": "bm_george",
+      "is_vocab": false,
+      "confidence": 0.91,
+      "corrected": true,
+      "sprite_spans_ms": { "us": [1950, 3420], "uk": [1910, 3380] },
+      "words": [
+        { "w": "Mike:", "box": [120, 240, 210, 280], "t_ms": [0, 0] },
+        { "w": "Good",  "box": [220, 240, 320, 280], "t_ms": [40, 260] }
+      ]
+    }
+  ],
+  "filtered_noise": [
+    { "box": [500, 10, 1100, 70], "label": "header", "reason": "layout_noise_region" }
+  ],
+  "pipeline_stats": { "webp_kb": 190.3, "opus_kb": { "us": 290.6, "uk": 280.3 } }
+}</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Quick Start, Tech Stack & Project Structure -->
+    <section id="quickstart" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">06 · Tech Stack &amp; Deployment</span>
+          <h2>技术栈、目录结构与快速部署</h2>
+          <p>
+            基于 <code>uv</code> 管理 Python 3.11–3.12 环境，提供 macOS（<code>start.command</code>）与 Windows（<code>start.bat</code>）双击一键启动脚本；所有模型本地 ONNX 推理，支持零云端依赖纯离线部署。
+          </p>
+        </div>
+
+        <!-- Tech Stack -->
+        <div class="card" style="margin-bottom: 24px">
+          <h3>核心技术栈</h3>
+          <div class="stack-tags">
+            <span class="stack-tag">Python 3.11–3.12 · uv</span>
+            <span class="stack-tag">FastAPI + Uvicorn + Pydantic v2</span>
+            <span class="stack-tag">PyMuPDF (fitz)</span>
+            <span class="stack-tag">RapidLayout (PP-DocLayoutV3 / DocLayout-YOLO)</span>
+            <span class="stack-tag">RapidOCR (PP-OCRv6 ONNX)</span>
+            <span class="stack-tag">Kokoro-82M INT8 ONNX</span>
+            <span class="stack-tag">PyAV (libopus 32 kbps)</span>
+            <span class="stack-tag">pyspellchecker + httpx</span>
+            <span class="stack-tag">SQLite WAL</span>
+            <span class="stack-tag">Vue 3.5 + TypeScript 5.7 + Vite 6</span>
+            <span class="stack-tag">Howler.js Audio Sprite</span>
+            <span class="stack-tag">pytest (8 项管线与接口单测)</span>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 24px">
+          <div class="code-card">
+            <div class="code-head">
+              <span>1. 索引教材、启动服务与离线预编译</span>
+              <button class="copy-btn" data-copy-target="cmd-start" type="button">复制命令</button>
+            </div>
+            <pre><code id="cmd-start"># 方式一：双击一键启动（自动同步依赖并打开浏览器）
+./start.command          # macOS
+start.bat                # Windows
+
+# 方式二：命令行分步运行
+uv sync --python 3.12
+uv run python -m backend.cli index
+uv run python -m backend.cli serve --host 127.0.0.1 --port 8000
+
+# 单册指定页预编译（按书名关键词或 book_id）
+uv run python -m backend.cli compile --book "七年级上册" --pages 10-15
+
+# 全库多进程断点续传批量编译（可选 --cuda 启用 GPU）
+uv run python -m backend.cli compile-all --workers 10 --ort-threads 2</code></pre>
+          </div>
+
+          <div class="code-card">
+            <div class="code-head">
+              <span>2. 前端开发、单元测试与论文消融评测</span>
+              <button class="copy-btn" data-copy-target="cmd-dev" type="button">复制命令</button>
+            </div>
+            <pre><code id="cmd-dev"># 前端开发模式（Vite 代理 /api 与 /static 到 8000）
+cd frontend
+npm install
+npm run dev              # http://localhost:5173
+npm run build            # 构建产物至 frontend/dist，由 FastAPI 托管
+
+# 运行 8 项核心算法与 API 单元测试
+uv run pytest -v
+
+# 运行五级消融实验与 TCO 成本基准
+uv run python -m backend.cli eval
+uv run python -m backend.cli eval --json</code></pre>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Directory Tree -->
+          <div class="code-card">
+            <div class="code-head">
+              <span>项目目录结构（/englishi）</span>
+              <span>Modular Architecture</span>
+            </div>
+            <pre><code>englishi/
+├── backend/
+│   ├── app.py               # FastAPI 双轨服务 &amp; Vue SPA 托管
+│   ├── catalog.py           # SQLite WAL 教材目录与编译状态库
+│   ├── cli.py               # index / compile / compile-all / serve / eval
+│   ├── config.py            # 渲染、IoB、门控与音频精灵全局阈值
+│   ├── schemas.py           # PageManifest / Utterance / WordItem 模型
+│   └── pipeline/
+│       ├── layout.py        # PP-DocLayoutV3 + 非对称 IoB 空间屏蔽
+│       ├── ocr.py           # PP-OCRv6 词行双级框 + 英文缩略词融合
+│       ├── reading_order.py # XY-Cut++ 跨栏预掩码与密度切分排序
+│       ├── aggregation.py   # 跨行语义聚合、连字符消融、多矩形拓扑
+│       ├── llm_gate.py      # 置信度准入门 + NED 否决门纠错
+│       ├── normalizer.py    # 教学语境归一化 + 全书说话人音色路由
+│       ├── tts_sprite.py    # Kokoro-82M 双口音 Opus 精灵与词对齐
+│       ├── compiler.py      # 静态预编译 &amp; 动态实拍流式主编排器
+│       └── batch_runner.py  # 多进程 LPT 调度 + 断点续传全库编译
+├── frontend/src/
+│   ├── App.vue              # 55 册教材工作台、音频控制与 TCO 对比
+│   └── components/PageViewer.vue  # 零偏差 SVG 热区、高亮与查词卡
+├── eval/                    # metrics.py（指标与 TCO）&amp; ablation.py（消融）
+├── tests/test_pipeline.py   # 8 项端到端算法与 FastAPI 回归测试
+├── docs/index.html          # 本项目完整介绍网页（零依赖单文件）
+└── models/kokoro/           # Kokoro-82M INT8 ONNX 与 28 款音色库</code></pre>
+          </div>
+
+          <!-- Env Vars -->
+          <div>
+            <h3 style="margin: 0 0 12px; font-size: 18px">可选环境变量配置（<code>backend/config.py</code>）</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>环境变量</th>
+                    <th>默认值</th>
+                    <th>作用说明</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>TEXTBOOK_ROOT</code></td>
+                    <td>本地 Google Drive 路径</td>
+                    <td>中小学英语电子教材 PDF 根目录</td>
+                  </tr>
+                  <tr>
+                    <td><code>LLM_BASE_URL</code></td>
+                    <td>空（离线纯规则）</td>
+                    <td>OpenAI 兼容接口（如 Ollama <code>http://localhost:11434/v1</code>）</td>
+                  </tr>
+                  <tr>
+                    <td><code>LLM_MODEL</code></td>
+                    <td><code>qwen3:4b</code></td>
+                    <td>门控纠错模型名（可切 <code>qwen3.7-flash</code> 等）</td>
+                  </tr>
+                  <tr>
+                    <td><code>LLM_API_KEY</code></td>
+                    <td>空</td>
+                    <td>云端大模型鉴权密钥（本地 Ollama 无需配置）</td>
+                  </tr>
+                  <tr>
+                    <td><code>IOB_NOISE_THRESHOLD</code></td>
+                    <td><code>0.65</code></td>
+                    <td>版面噪声空间屏蔽非对称 IoB 阈值</td>
+                  </tr>
+                  <tr>
+                    <td><code>LLM_CONF_THRESHOLD</code></td>
+                    <td><code>0.92</code></td>
+                    <td>置信度准入门阈值（高于此值且无 OOV 直通）</td>
+                  </tr>
+                  <tr>
+                    <td><code>LLM_NED_VETO_THRESHOLD</code></td>
+                    <td><code>0.25</code></td>
+                    <td>否决门最大归一化编辑距离（超限回退原文）</td>
+                  </tr>
+                  <tr>
+                    <td><code>RENDER_DPI</code></td>
+                    <td><code>200</code></td>
+                    <td>静态 PDF 页光栅渲染分辨率（WebP Q85）</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <strong>Englishi · 英语教材智能点读系统（v0.1.0）</strong>
+          <div style="margin-top: 4px">
+            基于《面向英语教材的智能图文对齐点读与主题提纯系统》构建 · 离线静态预编译 × 动态实拍流式双轨架构
+          </div>
+        </div>
+        <div>
+          <a href="#top">返回顶部 ↑</a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      (() => {
+        /* =========================================================
+         * 1. Interactive Point-and-Read Simulator (PageViewer logic)
+         *    Uses native SVG getBBox() + getStartPositionOfChar() so
+         *    every noise, utterance & word hotspot aligns pixel-tight.
+         * ========================================================= */
+        const SIM_NOISE = [
+          { textId: 'sim-txt-header', padX: 12, padY: 8, label: 'header (IoB=1.00)' },
+          { textId: 'sim-txt-cjk', padX: 10, padY: 6, label: 'cjk_instruction' },
+          { textId: 'sim-txt-num', padX: 16, padY: 8, label: 'number (edge)' },
+        ]
+
+        const SIM_UTTERANCES = [
+          {
+            id: 'u_01',
+            order: 0,
+            lineIds: ['sim-txt-u1'],
+            display_text: "Section A Let's talk",
+            tts_text: "Section A Let's talk",
+            speaker: null,
+            voice_us: 'af_heart',
+            voice_uk: 'bf_emma',
+            is_vocab: false,
+            corrected: false,
+            veto_note: '否决门拦截过改',
+            wordSpecs: [
+              { line: 0, match: 'Section', w: 'Section' },
+              { line: 0, match: 'A', w: 'A' },
+              { line: 0, match: "Let's", w: "Let's" },
+              { line: 0, match: 'talk', w: 'talk' },
+            ],
+            rects: [],
+            words: [],
+          },
+          {
+            id: 'u_02',
+            order: 1,
+            lineIds: ['sim-txt-u2-0', 'sim-txt-u2-1'],
+            display_text: 'Mike: Good morning, Mrs Smith! How do you come to school?',
+            tts_text: 'Good morning, Mrs Smith! How do you come to school?',
+            speaker: 'Mike',
+            voice_us: 'am_michael',
+            voice_uk: 'bm_george',
+            is_vocab: false,
+            corrected: true,
+            wordSpecs: [
+              { line: 0, match: 'Mike:', w: 'Mike:', silent: true },
+              { line: 0, match: 'Good', w: 'Good' },
+              { line: 0, match: 'morning,', w: 'morning,' },
+              { line: 0, match: 'Mrs', w: 'Mrs' },
+              { line: 1, match: 'Smith!', w: 'Smith!' },
+              { line: 1, match: 'How', w: 'How' },
+              { line: 1, match: 'do', w: 'do' },
+              { line: 1, match: 'you', w: 'you' },
+              { line: 1, match: 'come', w: 'come' },
+              { line: 1, match: 'to', w: 'to' },
+              { line: 1, match: 'school?', w: 'school?' },
+            ],
+            rects: [],
+            words: [],
+          },
+          {
+            id: 'u_03',
+            order: 2,
+            lineIds: ['sim-txt-u3'],
+            display_text: 'helmet /ˈhelmɪt/ n. 头盔',
+            tts_text: 'helmet',
+            speaker: null,
+            voice_us: 'af_bella',
+            voice_uk: 'bf_emma',
+            is_vocab: true,
+            corrected: false,
+            wordSpecs: [{ line: 0, match: 'helmet', w: 'helmet' }],
+            rects: [],
+            words: [],
+          },
+          {
+            id: 'u_04',
+            order: 3,
+            lineIds: ['sim-txt-u4-0', 'sim-txt-u4-1', 'sim-txt-u4-2'],
+            display_text: 'Sarah: I usually go to school by international bus.',
+            tts_text: 'I usually go to school by international bus.',
+            speaker: 'Sarah',
+            voice_us: 'af_heart',
+            voice_uk: 'bf_emma',
+            is_vocab: false,
+            corrected: true,
+            wordSpecs: [
+              { line: 0, match: 'Sarah:', w: 'Sarah:', silent: true },
+              { line: 0, match: 'I', w: 'I' },
+              { line: 0, match: 'usually', w: 'usually' },
+              { line: 0, match: 'go', w: 'go' },
+              { line: 0, match: 'to', w: 'to' },
+              { line: 1, match: 'school', w: 'school' },
+              { line: 1, match: 'by', w: 'by' },
+              { line: 1, match: 'inter-', w: 'international' },
+              { line: 2, match: 'national', w: 'international' },
+              { line: 2, match: 'bus.', w: 'bus.' },
+            ],
+            rects: [],
+            words: [],
+          },
+        ]
+
+        const simState = {
+          showOutlines: true,
+          showNoise: true,
+          accent: 'us',
+          speechOn: true,
+          activeUttId: null,
+          activeWordIdx: -1,
+          timers: [],
+          playingAll: false,
+          popupWord: null,
+        }
+
+        const SVG_NS = 'http://www.w3.org/2000/svg'
+        const noiseLayer = document.getElementById('sim-noise-layer')
+        const uttLayer = document.getElementById('sim-utterances-layer')
+        const uttListEl = document.getElementById('sim-utt-list')
+        const nowPlayingEl = document.getElementById('sim-now-playing')
+        const telAccentEl = document.getElementById('sim-tel-accent')
+        const telLatEl = document.getElementById('sim-tel-lat')
+        const popupEl = document.getElementById('sim-word-popup')
+        const popupWordEl = document.getElementById('sim-popup-word')
+
+        function svgEl(tag, attrs = {}) {
+          const el = document.createElementNS(SVG_NS, tag)
+          for (const [k, v] of Object.entries(attrs)) {
+            el.setAttribute(k, String(v))
+          }
+          return el
+        }
+
+        function measureTextBox(textEl, padX = 6, padY = 4) {
+          const bb = textEl.getBBox()
+          return [
+            Math.round(bb.x - padX),
+            Math.round(bb.y - padY),
+            Math.round(bb.x + bb.width + padX),
+            Math.round(bb.y + bb.height + padY),
+          ]
+        }
+
+        function measureSubstrBox(textEl, token, fromPos) {
+          const str = textEl.textContent || ''
+          const start = str.indexOf(token, fromPos)
+          const bb = textEl.getBBox()
+          if (start < 0) return { box: measureTextBox(textEl, 2, 2), nextPos: fromPos }
+          const end = start + token.length
+          try {
+            const p0 = textEl.getStartPositionOfChar(start)
+            const p1 = textEl.getEndPositionOfChar(end - 1)
+            const x1 = Math.min(p0.x, p1.x)
+            const x2 = Math.max(p0.x, p1.x)
+            if (x2 > x1) {
+              return {
+                box: [
+                  Math.round(x1 - 2),
+                  Math.round(bb.y - 2),
+                  Math.round(x2 + 2),
+                  Math.round(bb.y + bb.height + 2),
+                ],
+                nextPos: end,
+              }
+            }
+          } catch (_) {
+            // Fallback to proportional estimate
+          }
+          const ratio0 = start / Math.max(1, str.length)
+          const ratio1 = end / Math.max(1, str.length)
+          return {
+            box: [
+              Math.round(bb.x + bb.width * ratio0),
+              Math.round(bb.y - 2),
+              Math.round(bb.x + bb.width * ratio1),
+              Math.round(bb.y + bb.height + 2),
+            ],
+            nextPos: end,
+          }
+        }
+
+        function clearSimPlayback() {
+          simState.timers.forEach((id) => clearTimeout(id))
+          simState.timers = []
+          simState.playingAll = false
+          simState.activeUttId = null
+          simState.activeWordIdx = -1
+          if (window.speechSynthesis) {
+            window.speechSynthesis.cancel()
+          }
+          updateSimVisualState()
+        }
+
+        function speakViaBrowser(text, speed) {
+          if (!simState.speechOn || !window.speechSynthesis) return
+          try {
+            window.speechSynthesis.cancel()
+            const utter = new SpeechSynthesisUtterance(text)
+            utter.lang = simState.accent === 'uk' ? 'en-GB' : 'en-US'
+            utter.rate = speed
+            window.speechSynthesis.speak(utter)
+          } catch (_) {
+            // Gracefully stay in visual highlight mode when browser voices are unavailable
+          }
+        }
+
+        function playSimUtterance(utt, onDone) {
+          simState.timers.forEach((id) => clearTimeout(id))
+          simState.timers = []
+          simState.activeUttId = utt.id
+          simState.activeWordIdx = -1
+          const lat = 6 + Math.floor(Math.random() * 8)
+          telLatEl.textContent = `${lat} ms`
+          const voiceName = simState.accent === 'uk' ? utt.voice_uk : utt.voice_us
+          const rate = utt.is_vocab ? 0.82 : 0.92
+          nowPlayingEl.textContent = `正在朗读 #${utt.order + 1} [${voiceName}${
+            utt.speaker ? ' · ' + utt.speaker : ''
+          }]：${utt.tts_text}（响应 ${lat} ms）`
+          speakViaBrowser(utt.tts_text, rate)
+          updateSimVisualState()
+
+          let elapsed = 40
+          utt.words.forEach((wd, idx) => {
+            if (wd.silent) return
+            const wordMs = Math.max(210, Math.round((wd.w.length * 46 + 130) / rate))
+            const startId = setTimeout(() => {
+              simState.activeWordIdx = idx
+              updateSimVisualState()
+            }, elapsed)
+            simState.timers.push(startId)
+            elapsed += wordMs
+          })
+
+          const endId = setTimeout(() => {
+            simState.activeWordIdx = -1
+            if (typeof onDone === 'function') {
+              onDone()
+            } else {
+              simState.activeUttId = null
+              nowPlayingEl.textContent = `播放完毕：#${utt.order + 1}（可继续点击任意句子或双击单词跟读）`
+              updateSimVisualState()
+            }
+          }, elapsed + 140)
+          simState.timers.push(endId)
+        }
+
+        function playSimAll(startIdx = 0) {
+          if (startIdx >= SIM_UTTERANCES.length) {
+            simState.playingAll = false
+            simState.activeUttId = null
+            simState.activeWordIdx = -1
+            nowPlayingEl.textContent = '整页连读完成（严格遵循 XY-Cut++ 双栏阅读顺序 #1 → #4）。'
+            updateSimVisualState()
+            return
+          }
+          simState.playingAll = true
+          playSimUtterance(SIM_UTTERANCES[startIdx], () => {
+            if (simState.playingAll) {
+              const gapId = setTimeout(() => playSimAll(startIdx + 1), 180)
+              simState.timers.push(gapId)
+            }
+          })
+        }
+
+        function openWordPopup(wordText, box) {
+          const clean = wordText.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9'\-]+$/g, '')
+          if (!clean) return
+          simState.popupWord = clean
+          popupWordEl.textContent = clean
+          const cx = ((box[0] + box[2]) / 2 / 1600) * 100
+          const ty = (box[1] / 1060) * 100
+          popupEl.style.left = `${Math.min(80, Math.max(20, cx))}%`
+          popupEl.style.top = `${Math.max(12, ty)}%`
+          popupEl.hidden = false
+          nowPlayingEl.textContent = `单字跟读卡：${clean}（双击词框自动合并缩略词与跨行连字符）`
+          speakViaBrowser(clean, 0.88)
+        }
+
+        function renderSimStatic() {
+          // Noise layer measured directly from rendered SVG text boxes
+          noiseLayer.innerHTML = ''
+          SIM_NOISE.forEach((n) => {
+            const textEl = document.getElementById(n.textId)
+            if (!textEl) return
+            const box = measureTextBox(textEl, n.padX, n.padY)
+            const g = svgEl('g')
+            g.appendChild(
+              svgEl('rect', {
+                x: box[0],
+                y: box[1],
+                width: box[2] - box[0],
+                height: box[3] - box[1],
+                rx: 8,
+                class: 'sim-noise-rect',
+              }),
+            )
+            // Place red tag to the right of the noise box to avoid colliding with adjacent borders
+            const txt = svgEl('text', {
+              x: box[2] + 14,
+              y: Math.round((box[1] + box[3]) / 2 + 7),
+              class: 'sim-noise-label',
+            })
+            txt.textContent = n.label
+            g.appendChild(txt)
+            noiseLayer.appendChild(g)
+          })
+
+          // Utterances SVG layer measured directly from rendered SVG text boxes
+          uttLayer.innerHTML = ''
+          SIM_UTTERANCES.forEach((utt) => {
+            const lineEls = utt.lineIds.map((id) => document.getElementById(id)).filter(Boolean)
+            utt.rects = lineEls.map((el) => measureTextBox(el, 8, 6))
+            const cursors = lineEls.map(() => 0)
+            utt.words = utt.wordSpecs.map((spec) => {
+              const el = lineEls[spec.line]
+              const measured = el
+                ? measureSubstrBox(el, spec.match, cursors[spec.line])
+                : { box: [0, 0, 10, 10], nextPos: 0 }
+              cursors[spec.line] = measured.nextPos
+              return { w: spec.w, box: measured.box, silent: Boolean(spec.silent) }
+            })
+
+            const g = svgEl('g', { class: 'sim-utt-group', 'data-utt-id': utt.id })
+            const title = svgEl('title')
+            title.textContent = `${utt.display_text}（单击朗读 · 双击单词慢读）`
+            g.appendChild(title)
+
+            utt.rects.forEach((r) => {
+              g.appendChild(
+                svgEl('rect', {
+                  x: r[0],
+                  y: r[1],
+                  width: Math.max(8, r[2] - r[0]),
+                  height: Math.max(8, r[3] - r[1]),
+                  rx: 10,
+                  class: 'sim-utt-rect',
+                }),
+              )
+            })
+
+            // Order badge positioned cleanly to the left of line 0 inside its card
+            if (utt.rects.length > 0) {
+              const badgeG = svgEl('g', { class: 'sim-order-badge', 'pointer-events': 'none' })
+              const bx = Math.max(10, utt.rects[0][0] - 42)
+              const by = Math.round((utt.rects[0][1] + utt.rects[0][3]) / 2 - 16)
+              badgeG.appendChild(
+                svgEl('rect', { x: bx, y: by, width: 34, height: 32, rx: 8, fill: '#2563eb' }),
+              )
+              const bt = svgEl('text', {
+                x: bx + 17,
+                y: by + 23,
+                'text-anchor': 'middle',
+                fill: '#ffffff',
+                'font-size': '20',
+                'font-weight': '700',
+                'font-family': 'system-ui, sans-serif',
+              })
+              bt.textContent = String(utt.order + 1)
+              badgeG.appendChild(bt)
+              g.appendChild(badgeG)
+            }
+
+            // Word hitboxes
+            utt.words.forEach((wd, wIdx) => {
+              const wr = svgEl('rect', {
+                x: wd.box[0],
+                y: wd.box[1],
+                width: Math.max(6, wd.box[2] - wd.box[0]),
+                height: Math.max(6, wd.box[3] - wd.box[1]),
+                rx: 6,
+                class: 'sim-word-rect',
+                'data-word-idx': wIdx,
+              })
+              wr.addEventListener('dblclick', (ev) => {
+                ev.stopPropagation()
+                openWordPopup(wd.w, wd.box)
+              })
+              g.appendChild(wr)
+            })
+
+            g.addEventListener('click', (ev) => {
+              ev.stopPropagation()
+              popupEl.hidden = true
+              simState.playingAll = false
+              playSimUtterance(utt)
+            })
+
+            uttLayer.appendChild(g)
+          })
+
+          // Inspector list
+          renderInspectorList()
+          updateSimVisualState()
+        }
+
+        function renderInspectorList() {
+          uttListEl.innerHTML = ''
+          SIM_UTTERANCES.forEach((utt) => {
+            const card = document.createElement('div')
+            card.className = 'sim-utt-card'
+            card.dataset.uttId = utt.id
+            const voice = simState.accent === 'uk' ? utt.voice_uk : utt.voice_us
+            card.innerHTML = `
+              <div class="sim-utt-meta">
+                <span class="pill-tag pill-order">#${utt.order + 1}</span>
+                ${utt.speaker ? `<span class="pill-tag pill-spk">${utt.speaker}</span>` : ''}
+                ${utt.is_vocab ? `<span class="pill-tag pill-vocab">生词 0.82x</span>` : ''}
+                <span class="pill-tag pill-voice">${voice}</span>
+                ${utt.corrected ? `<span class="pill-tag pill-fix">门控纠错</span>` : ''}
+                ${utt.veto_note ? `<span class="pill-tag pill-fix">${utt.veto_note}</span>` : ''}
+              </div>
+              <div class="sim-utt-display">${utt.display_text}</div>
+              ${
+                utt.tts_text !== utt.display_text
+                  ? `<div class="sim-utt-tts">TTS 提纯 → ${utt.tts_text}</div>`
+                  : ''
+              }
+            `
+            card.addEventListener('click', () => {
+              popupEl.hidden = true
+              simState.playingAll = false
+              playSimUtterance(utt)
+            })
+            uttListEl.appendChild(card)
+          })
+        }
+
+        function updateSimVisualState() {
+          noiseLayer.style.display = simState.showNoise ? '' : 'none'
+          uttLayer.querySelectorAll('.sim-utt-group').forEach((g) => {
+            const id = g.getAttribute('data-utt-id')
+            const isActive = id === simState.activeUttId
+            g.classList.toggle('outlined', simState.showOutlines)
+            g.classList.toggle('active', isActive)
+            const badge = g.querySelector('.sim-order-badge')
+            if (badge) badge.style.display = simState.showOutlines ? '' : 'none'
+            g.querySelectorAll('.sim-word-rect').forEach((wr) => {
+              const wIdx = Number(wr.getAttribute('data-word-idx'))
+              wr.classList.toggle('speaking', isActive && wIdx === simState.activeWordIdx)
+            })
+          })
+
+          uttListEl.querySelectorAll('.sim-utt-card').forEach((c) => {
+            c.classList.toggle('active', c.dataset.uttId === simState.activeUttId)
+          })
+
+          telAccentEl.textContent =
+            simState.accent === 'uk' ? '英音 UK (280 KB)' : '美音 US (291 KB)'
+        }
+
+        document.getElementById('sim-play-all').addEventListener('click', () => {
+          popupEl.hidden = true
+          clearSimPlayback()
+          playSimAll(0)
+        })
+        document.getElementById('sim-stop').addEventListener('click', () => {
+          clearSimPlayback()
+          nowPlayingEl.textContent = '已停止播放。'
+        })
+        document.getElementById('sim-toggle-outlines').addEventListener('click', (e) => {
+          simState.showOutlines = !simState.showOutlines
+          e.currentTarget.classList.toggle('active', simState.showOutlines)
+          updateSimVisualState()
+        })
+        document.getElementById('sim-toggle-noise').addEventListener('click', (e) => {
+          simState.showNoise = !simState.showNoise
+          e.currentTarget.classList.toggle('active-red', simState.showNoise)
+          updateSimVisualState()
+        })
+        document.querySelectorAll('[data-sim-accent]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            simState.accent = btn.dataset.simAccent
+            document
+              .querySelectorAll('[data-sim-accent]')
+              .forEach((b) => b.classList.toggle('active', b === btn))
+            renderInspectorList()
+            updateSimVisualState()
+          })
+        })
+        document.getElementById('sim-speech-toggle').addEventListener('click', (e) => {
+          simState.speechOn = !simState.speechOn
+          e.currentTarget.classList.toggle('active', simState.speechOn)
+          e.currentTarget.textContent = simState.speechOn ? '🔊 浏览器试听: 开' : '🔇 仅视觉高亮'
+          if (!simState.speechOn && window.speechSynthesis) window.speechSynthesis.cancel()
+        })
+        document.getElementById('sim-popup-close').addEventListener('click', () => {
+          popupEl.hidden = true
+        })
+        document.getElementById('sim-popup-normal').addEventListener('click', () => {
+          if (simState.popupWord) speakViaBrowser(simState.popupWord, 0.92)
+        })
+        document.getElementById('sim-popup-slow').addEventListener('click', () => {
+          if (simState.popupWord) speakViaBrowser(simState.popupWord, 0.72)
+        })
+        document.getElementById('sim-stage').addEventListener('click', () => {
+          popupEl.hidden = true
+        })
+
+        renderSimStatic()
+
+        /* =========================================================
+         * 2. Four Innovations Tabs
+         * ========================================================= */
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = btn.dataset.tab
+            document.querySelectorAll('.tab-btn').forEach((b) => {
+              const active = b === btn
+              b.classList.toggle('active', active)
+              b.setAttribute('aria-selected', String(active))
+            })
+            document.querySelectorAll('.tab-panel').forEach((p) => {
+              p.classList.toggle('active', p.id === `tab-${target}`)
+            })
+          })
+        })
+
+        /* =========================================================
+         * 3. Five-Level Ablation Data (exact output from backend.cli eval)
+         * ========================================================= */
+        const ABLATION_DATA = [
+          {
+            stage: '0. Baseline (Raw OCR)',
+            nlr: 1.0,
+            trr: 0.0645,
+            cer: 0.9355,
+            wer: 1.1304,
+            kendall_tau: 0.6667,
+            bleu4: 0.0006,
+            ard: 0.1667,
+            gf1_07: 0.1429,
+          },
+          {
+            stage: '1. + Layout IoB Masking',
+            nlr: 0.2927,
+            trr: 0.2984,
+            cer: 0.7016,
+            wer: 0.7826,
+            kendall_tau: 0.6667,
+            bleu4: 0.0006,
+            ard: 0.1667,
+            gf1_07: 0.1667,
+          },
+          {
+            stage: '2. + XY-Cut++ & Multi-Rect Agg',
+            nlr: 0.2927,
+            trr: 0.629,
+            cer: 0.371,
+            wer: 0.3913,
+            kendall_tau: 1.0,
+            bleu4: 1.0,
+            ard: 0.0,
+            gf1_07: 0.2222,
+          },
+          {
+            stage: '3a. + Ungated LLM (Over-Correct)',
+            nlr: 0.2927,
+            trr: 0.2581,
+            cer: 0.7419,
+            wer: 0.7391,
+            kendall_tau: 1.0,
+            bleu4: 1.0,
+            ard: 0.0,
+            gf1_07: 0.0,
+            warn: true,
+          },
+          {
+            stage: '3b. + Gated LLM w/ Veto Gate',
+            nlr: 0.2927,
+            trr: 0.6613,
+            cer: 0.3387,
+            wer: 0.3043,
+            kendall_tau: 1.0,
+            bleu4: 1.0,
+            ard: 0.0,
+            gf1_07: 0.2222,
+          },
+          {
+            stage: '4. + Pedagogical Norm (Full)',
+            nlr: 0.0,
+            trr: 1.0,
+            cer: 0.0,
+            wer: 0.0,
+            kendall_tau: 1.0,
+            bleu4: 1.0,
+            ard: 0.0,
+            gf1_07: 1.0,
+            best: true,
+          },
+        ]
+
+        const METRIC_META = {
+          cer: {
+            max: 1.0,
+            lowerBetter: true,
+            insight:
+              '字符错误率 CER（越低越好 ↓）：3a 无门控 LLM 触发过度改写导致 CER 由 0.3710 恶化至 0.7419；3b 双门控回落至 0.3387，完整系统降至 0.0000。',
+          },
+          wer: {
+            max: 1.2,
+            lowerBetter: true,
+            insight:
+              '词错误率 WER（越低越好 ↓）：Baseline 因页眉/中文/断词导致 WER 高达 1.1304；完整系统通过双栏聚合、门控纠错与教学归一化降至 0.0000。',
+          },
+          nlr: {
+            max: 1.0,
+            lowerBetter: true,
+            insight:
+              '噪声泄漏率 NLR（越低越好 ↓）：IoB 版面屏蔽先消除 70.7% 页眉页码噪声，第 4 级教学语境过滤进一步静默中文题干实现 0.0000 泄漏。',
+          },
+          trr: {
+            max: 1.0,
+            lowerBetter: false,
+            insight:
+              '主题召回率 TRR（越高越好 ↑）：从基线 6.5% 稳步跃升至完整系统 100.0%，且无门控 3a 明显出现主题崩塌（25.8%）。',
+          },
+          gf1_07: {
+            max: 1.0,
+            lowerBetter: false,
+            insight:
+              '图文对齐 gF1@IoU≥0.7（越高越好 ↑）：要求空间框 IoU ≥ 0.7 且口语文本精确匹配，无门控 LLM 导致归零，完整系统达到 1.0000。',
+          },
+        }
+
+        const ablationTbody = document.getElementById('ablation-tbody')
+        ABLATION_DATA.forEach((r) => {
+          const tr = document.createElement('tr')
+          if (r.best) tr.className = 'row-highlight'
+          if (r.warn) tr.className = 'row-warn'
+          tr.innerHTML = `
+            <td><strong>${r.stage}</strong></td>
+            <td class="num">${r.nlr.toFixed(4)}</td>
+            <td class="num">${r.trr.toFixed(4)}</td>
+            <td class="num">${r.cer.toFixed(4)}</td>
+            <td class="num">${r.wer.toFixed(4)}</td>
+            <td class="num">${r.kendall_tau.toFixed(4)}</td>
+            <td class="num">${r.bleu4.toFixed(4)}</td>
+            <td class="num">${r.ard.toFixed(4)}</td>
+            <td class="num"><strong>${r.gf1_07.toFixed(4)}</strong></td>
+          `
+          ablationTbody.appendChild(tr)
+        })
+
+        const barsContainer = document.getElementById('ablation-bars')
+        const insightEl = document.getElementById('ablation-insight')
+
+        function renderAblationBars(metricKey) {
+          const meta = METRIC_META[metricKey]
+          insightEl.textContent = meta.insight
+          barsContainer.innerHTML = ''
+          ABLATION_DATA.forEach((row) => {
+            const val = row[metricKey]
+            const pct = Math.min(100, Math.max(val === 0 ? 1.5 : 4, (val / meta.max) * 100))
+            const fillClass = row.best ? 'bar-fill best' : row.warn ? 'bar-fill warn' : 'bar-fill'
+            const div = document.createElement('div')
+            div.className = 'bar-row'
+            div.innerHTML = `
+              <div class="bar-label">${row.stage}</div>
+              <div class="bar-track"><div class="${fillClass}" style="width: ${pct.toFixed(1)}%"></div></div>
+              <div class="bar-val">${val.toFixed(4)}</div>
+            `
+            barsContainer.appendChild(div)
+          })
+        }
+
+        document.querySelectorAll('#ablation-metric-pills .metric-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document
+              .querySelectorAll('#ablation-metric-pills .metric-pill')
+              .forEach((b) => b.classList.toggle('active', b === btn))
+            renderAblationBars(btn.dataset.metric)
+          })
+        })
+        renderAblationBars('cer')
+
+        /* =========================================================
+         * 4. Interactive TCO Calculator (exact eval/metrics.py math)
+         * ========================================================= */
+        const tcoBooks = document.getElementById('tco-books')
+        const tcoStudents = document.getElementById('tco-students')
+        const tcoClicks = document.getElementById('tco-clicks')
+        const tcoBooksOut = document.getElementById('tco-books-out')
+        const tcoStudentsOut = document.getElementById('tco-students-out')
+        const tcoClicksOut = document.getElementById('tco-clicks-out')
+        const tcoSeriesHead = document.getElementById('tco-series-head')
+        const tcoSemHead = document.getElementById('tco-sem-head')
+        const tcoTbody = document.getElementById('tco-tbody')
+
+        function computeTco(booksInSeries, students, clicksPerStudentDay) {
+          const pagesPerBook = 120
+          const utterancesPerPage = 30
+          const days = 90
+          const usdToRmb = 7.2
+
+          const bookUtts = pagesPerBook * utterancesPerPage
+          const bookChars = bookUtts * 60
+          const seriesPages = pagesPerBook * booksInSeries
+          const seriesUtts = bookUtts * booksInSeries
+          const semesterClicks = students * days * clicksPerStudentDay
+          const semesterOcrCalls = Math.round(students * 120)
+
+          const qwenBookRmb = (0.095 * 0.03 + 0.031 * 0.13) * usdToRmb
+          const cBook = pagesPerBook * 0.225 + (bookUtts / 1000.0) * 3.5
+          const cSeries = seriesPages * 0.225 + (seriesUtts / 1000.0) * 3.5
+          const dOcr =
+            Math.min(10000, semesterOcrCalls) * 0.225 +
+            Math.max(0, semesterOcrCalls - 10000) * 0.09
+          const dTts =
+            Math.min(300, semesterClicks / 1000.0) * 3.5 +
+            Math.max(0, semesterClicks / 1000.0 - 300) * 3.0
+          const dSemester = dOcr + dTts
+          const eBook =
+            ((pagesPerBook / 1000.0) * 80.8 + (bookChars / 1000000.0) * 100.0) * usdToRmb
+          const eSeries = eBook * booksInSeries
+
+          return {
+            semesterClicks,
+            rows: [
+              {
+                plan: 'A. 全本地开源静态精灵（本文方案）',
+                single: 0,
+                series: 0,
+                semester: 0,
+                latency: '< 15 ms',
+                offline: true,
+                highlight: true,
+              },
+              {
+                plan: 'B. 本地 CV/TTS + Qwen3.7-Flash 门控',
+                single: qwenBookRmb,
+                series: qwenBookRmb * booksInSeries,
+                semester: qwenBookRmb * booksInSeries,
+                latency: '< 15 ms',
+                offline: true,
+              },
+              {
+                plan: 'C. 商业结构化 OCR + 云 TTS（静态缓存）',
+                single: cBook,
+                series: cSeries,
+                semester: cSeries,
+                latency: '< 15 ms',
+                offline: false,
+              },
+              {
+                plan: 'D. 商业 OCR + 云 TTS（无缓存实时流）',
+                single: cBook,
+                series: cSeries,
+                semester: dSemester,
+                latency: '335–1580 ms',
+                offline: false,
+              },
+              {
+                plan: 'E. 国际多模态大模型 + 高阶商业配音',
+                single: eBook,
+                series: eSeries,
+                semester: eSeries,
+                latency: '500–2000 ms',
+                offline: false,
+              },
+            ],
+          }
+        }
+
+        function renderTco() {
+          const b = Number(tcoBooks.value)
+          const s = Number(tcoStudents.value)
+          const c = Number(tcoClicks.value)
+          tcoBooksOut.textContent = `${b} 册`
+          tcoStudentsOut.textContent = `${s} 人`
+          tcoClicksOut.textContent = `${c} 次/天`
+
+          const { semesterClicks, rows } = computeTco(b, s, c)
+          tcoSeriesHead.textContent = `${b} 册整套成本`
+          tcoSemHead.textContent = `学期总支出（${(semesterClicks / 10000).toFixed(1)} 万次点击）`
+
+          tcoTbody.innerHTML = ''
+          rows.forEach((r) => {
+            const tr = document.createElement('tr')
+            if (r.highlight) tr.className = 'row-highlight'
+            tr.innerHTML = `
+              <td><strong>${r.plan}</strong></td>
+              <td class="num">¥${r.single.toFixed(2)}</td>
+              <td class="num">¥${r.series.toFixed(2)}</td>
+              <td class="num"><strong>¥${r.semester.toFixed(2)}</strong></td>
+              <td class="num">${r.latency}</td>
+              <td>${r.offline ? '✅ 离线可用' : '☁ 需联网'}</td>
+            `
+            tcoTbody.appendChild(tr)
+          })
+        }
+
+        ;[tcoBooks, tcoStudents, tcoClicks].forEach((el) => el.addEventListener('input', renderTco))
+        renderTco()
+
+        /* =========================================================
+         * 5. Copy Buttons & Active Nav Highlight
+         * ========================================================= */
+        document.querySelectorAll('[data-copy-target]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const targetEl = document.getElementById(btn.dataset.copyTarget)
+            if (!targetEl) return
+            const text = targetEl.textContent || ''
+            try {
+              await navigator.clipboard.writeText(text)
+              const prev = btn.textContent
+              btn.textContent = '已复制 ✓'
+              setTimeout(() => {
+                btn.textContent = prev
+              }, 1600)
+            } catch (_) {
+              btn.textContent = '请手动复制'
+            }
+          })
+        })
+
+        const navLinks = Array.from(document.querySelectorAll('.nav-links a[href^="#"]'))
+        const observedSections = navLinks
+          .map((a) => document.querySelector(a.getAttribute('href')))
+          .filter(Boolean)
+
+        if ('IntersectionObserver' in window) {
+          const io = new IntersectionObserver(
+            (entries) => {
+              entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                  navLinks.forEach((a) => {
+                    const match = a.getAttribute('href') === `#${entry.target.id}`
+                    if (!a.classList.contains('nav-cta')) a.classList.toggle('active', match)
+                  })
+                }
+              })
+            },
+            { rootMargin: '-30% 0px -60% 0px' },
+          )
+          observedSections.forEach((sec) => io.observe(sec))
+        }
+      })()
+    </script>
+  </body>
+</html>
