@@ -1,4 +1,10 @@
 # TapRead — 英语教材智能点读系统
+> **English Overview** ([Live Project Page](https://adkeb.github.io/TapRead/))  
+> **TapRead** is a dual-track (offline precompiled + on-demand streaming) AI English textbook point-and-read system covering 55 K–12 textbooks (6,620 pages, 164,392 utterances, 2.25M+ word-level timestamps).  
+> - **Pipeline**: `PP-DocLayoutV3` layout analysis with asymmetric IoB denoising → `PP-OCRv6` (`RapidOCR` ONNX) word/line boxes → `XY-Cut++` reading order & multi-rect cross-line aggregation → confidence-gated LLM correction with a normalized edit-distance veto gate (`backend/pipeline/llm_gate.py`) → `Kokoro-82M` 28-voice US/UK Opus audio sprites → zero-drift Vue 3 + TypeScript SVG reader (`Howler.js`).  
+> - **Evaluation**: Includes metrics & 5-stage ablation scripts (`eval/metrics.py`, `eval/ablation.py`). Large offline dataset/model weights are hosted separately on Google Drive.
+
+---
 
 基于《面向英语教材的智能图文对齐点读与主题提纯系统》方案构建的**离线静态预编译 + 动态按需流式**双轨英语教材点读系统，覆盖小学 / 初中 / 高中全 55 册（6,620 页、164,392 条点读话语、225 万+ 词级时间戳）电子英语教材。
 
